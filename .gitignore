@@ -1,0 +1,59 @@
+# =====================================================================
+#  Git Ignore Rules - Robo Keychain Project (Arduino, Flutter, Android)
+# =====================================================================
+
+# --- Flutter & Dart ---
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+**/build/
+ios/.generated/
+.pub/
+
+# --- Android Gradle & Output ---
+.gradle/
+**/android/.gradle/
+**/android/local.properties
+**/android/app/build/
+**/android/captures/
+**/android/gradle/wrapper/gradle-wrapper.jar
+*.keystore
+*.jks
+*.apk
+*.aab
+
+# --- Arduino & Embedded Build Output ---
+*.hex
+*.bin
+*.elf
+*.o
+*.d
+*.map
+.arduino15/
+
+# --- Operating System Files ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+[Dd]esktop.ini
+
+# --- IDE & Editors ---
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+*.swp
+*.swo
+*~
+
+# --- Python & Temporary Caches ---
+__pycache__/
+*.py[cod]
+*$py.class

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 665" width="940" height="665">
+<rect width="940" height="665" fill="#ffffff"/>
+<text x="470.0" y="30" font-size="20" text-anchor="middle" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">Robo Keychain - wiring diagram</text>
+<rect x="390" y="100" width="160" height="420" rx="12" fill="#e6f4ea" stroke="#188038" stroke-width="2"/>
+<text x="470.0" y="124" font-size="15" text-anchor="middle" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">ESP32-C3</text>
+<text x="470.0" y="143" font-size="11.5" text-anchor="middle" font-weight="normal" fill="#5f6368" font-family="Arial, Helvetica, sans-serif">SuperMini / dev board</text>
+<text x="470" y="86" font-size="11.5" text-anchor="middle" font-weight="normal" fill="#5f6368" font-family="Arial, Helvetica, sans-serif">USB-C power (5 V)</text>
+<rect x="90" y="90" width="160" height="160" rx="12" fill="#e8f0fe" stroke="#1a73e8" stroke-width="2"/>
+<text x="170.0" y="114" font-size="15" text-anchor="middle" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">OLED 0.96"</text>
+<text x="170.0" y="133" font-size="11.5" text-anchor="middle" font-weight="normal" fill="#5f6368" font-family="Arial, Helvetica, sans-serif">SSD1306 128x64 - I2C 0x3C</text>
+<rect x="90" y="340" width="160" height="160" rx="12" fill="#fef7e0" stroke="#e37400" stroke-width="2"/>
+<text x="170.0" y="364" font-size="15" text-anchor="middle" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">DS3231 RTC</text>
+<text x="170.0" y="383" font-size="11.5" text-anchor="middle" font-weight="normal" fill="#5f6368" font-family="Arial, Helvetica, sans-serif">I2C 0x68 - CR2032 battery</text>
+<rect x="700" y="250" width="160" height="150" rx="12" fill="#f3e8fd" stroke="#9334e6" stroke-width="2"/>
+<text x="780.0" y="274" font-size="15" text-anchor="middle" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">TTP223</text>
+<text x="780.0" y="293" font-size="11.5" text-anchor="middle" font-weight="normal" fill="#5f6368" font-family="Arial, Helvetica, sans-serif">Touch sensor module</text>
+<text x="100" y="174" font-size="11.5" text-anchor="start" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">GND</text>
+<text x="100" y="204" font-size="11.5" text-anchor="start" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">VCC</text>
+<text x="240" y="174" font-size="11.5" text-anchor="end" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">SDA</text>
+<text x="240" y="204" font-size="11.5" text-anchor="end" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">SCL</text>
+<text x="100" y="424" font-size="11.5" text-anchor="start" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">VCC</text>
+<text x="100" y="454" font-size="11.5" text-anchor="start" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">GND</text>
+<text x="240" y="424" font-size="11.5" text-anchor="end" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">SDA</text>
+<text x="240" y="454" font-size="11.5" text-anchor="end" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">SCL</text>
+<text x="402" y="304" font-size="11.5" text-anchor="start" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">GPIO4 SDA</text>
+<text x="402" y="344" font-size="11.5" text-anchor="start" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">GPIO5 SCL</text>
+<text x="538" y="324" font-size="11.5" text-anchor="end" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">GPIO3 TOUCH</text>
+<text x="440" y="509" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">3V3</text>
+<text x="500" y="509" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">GND</text>
+<text x="710" y="324" font-size="11.5" text-anchor="start" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">OUT</text>
+<text x="740" y="392" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">VCC</text>
+<text x="820" y="392" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">GND</text>
+<path d="M250 170 L310 170 L310 300 L343 300 A7 7 0 0 1 357 300 L390 300" fill="none" stroke="#1a73e8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M250 420 L310 420 L310 300" fill="none" stroke="#1a73e8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M250 200 L303 200 A7 7 0 0 1 317 200 L350 200 L350 340 L390 340" fill="none" stroke="#0b8043" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M250 450 L350 450 L350 340" fill="none" stroke="#0b8043" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M550 320 L700 320" fill="none" stroke="#9334e6" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M90 200 L65 200 L65 560 L493 560 A7 7 0 0 1 507 560 L740 560" fill="none" stroke="#d93025" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M90 420 L65 420" fill="none" stroke="#d93025" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M440 520 L440 560" fill="none" stroke="#d93025" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M740 400 L740 560" fill="none" stroke="#d93025" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M90 170 L40 170 L40 590 L820 590" fill="none" stroke="#202124" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M90 450 L72 450 A7 7 0 0 0 58 450 L40 450" fill="none" stroke="#202124" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M500 520 L500 590" fill="none" stroke="#202124" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M820 400 L820 590" fill="none" stroke="#202124" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="310" cy="300" r="4.5" fill="#1a73e8"/>
+<circle cx="350" cy="340" r="4.5" fill="#0b8043"/>
+<circle cx="65" cy="420" r="4.5" fill="#d93025"/>
+<circle cx="440" cy="560" r="4.5" fill="#d93025"/>
+<circle cx="740" cy="560" r="4.5" fill="#d93025"/>
+<circle cx="40" cy="450" r="4.5" fill="#202124"/>
+<circle cx="500" cy="590" r="4.5" fill="#202124"/>
+<circle cx="820" cy="590" r="4.5" fill="#202124"/>
+<circle cx="250" cy="170" r="5" fill="#1a73e8" stroke="#fff" stroke-width="1.5"/>
+<circle cx="250" cy="200" r="5" fill="#0b8043" stroke="#fff" stroke-width="1.5"/>
+<circle cx="90" cy="170" r="5" fill="#202124" stroke="#fff" stroke-width="1.5"/>
+<circle cx="90" cy="200" r="5" fill="#d93025" stroke="#fff" stroke-width="1.5"/>
+<circle cx="250" cy="420" r="5" fill="#1a73e8" stroke="#fff" stroke-width="1.5"/>
+<circle cx="250" cy="450" r="5" fill="#0b8043" stroke="#fff" stroke-width="1.5"/>
+<circle cx="90" cy="420" r="5" fill="#d93025" stroke="#fff" stroke-width="1.5"/>
+<circle cx="90" cy="450" r="5" fill="#202124" stroke="#fff" stroke-width="1.5"/>
+<circle cx="390" cy="300" r="5" fill="#1a73e8" stroke="#fff" stroke-width="1.5"/>
+<circle cx="390" cy="340" r="5" fill="#0b8043" stroke="#fff" stroke-width="1.5"/>
+<circle cx="550" cy="320" r="5" fill="#9334e6" stroke="#fff" stroke-width="1.5"/>
+<circle cx="440" cy="520" r="5" fill="#d93025" stroke="#fff" stroke-width="1.5"/>
+<circle cx="500" cy="520" r="5" fill="#202124" stroke="#fff" stroke-width="1.5"/>
+<circle cx="700" cy="320" r="5" fill="#9334e6" stroke="#fff" stroke-width="1.5"/>
+<circle cx="740" cy="400" r="5" fill="#d93025" stroke="#fff" stroke-width="1.5"/>
+<circle cx="820" cy="400" r="5" fill="#202124" stroke="#fff" stroke-width="1.5"/>
+<text x="185" y="552" font-size="12" text-anchor="middle" font-weight="bold" fill="#d93025" font-family="Arial, Helvetica, sans-serif">3V3 (red)</text>
+<text x="185" y="582" font-size="12" text-anchor="middle" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">GND (black)</text>
+<text x="330" y="262" font-size="12" text-anchor="middle" font-weight="bold" fill="#1a73e8" font-family="Arial, Helvetica, sans-serif">SDA</text>
+<text x="372" y="392" font-size="12" text-anchor="middle" font-weight="bold" fill="#0b8043" font-family="Arial, Helvetica, sans-serif">SCL</text>
+<text x="625" y="308" font-size="12" text-anchor="middle" font-weight="bold" fill="#9334e6" font-family="Arial, Helvetica, sans-serif">TOUCH</text>
+<rect x="640" y="48" width="280" height="168" rx="10" fill="#f8f9fa" stroke="#dadce0"/>
+<text x="780" y="72" font-size="13" text-anchor="middle" font-weight="bold" fill="#202124" font-family="Arial, Helvetica, sans-serif">Wire colours</text>
+<line x1="660" y1="96" x2="700" y2="96" stroke="#d93025" stroke-width="4" stroke-linecap="round"/>
+<text x="712" y="100" font-size="12" text-anchor="start" font-weight="normal" fill="#202124" font-family="Arial, Helvetica, sans-serif">3V3 power (red)</text>
+<line x1="660" y1="120" x2="700" y2="120" stroke="#202124" stroke-width="4" stroke-linecap="round"/>
+<text x="712" y="124" font-size="12" text-anchor="start" font-weight="normal" fill="#202124" font-family="Arial, Helvetica, sans-serif">Ground (black)</text>
+<line x1="660" y1="144" x2="700" y2="144" stroke="#1a73e8" stroke-width="4" stroke-linecap="round"/>
+<text x="712" y="148" font-size="12" text-anchor="start" font-weight="normal" fill="#202124" font-family="Arial, Helvetica, sans-serif">I2C data SDA (blue)</text>
+<line x1="660" y1="168" x2="700" y2="168" stroke="#0b8043" stroke-width="4" stroke-linecap="round"/>
+<text x="712" y="172" font-size="12" text-anchor="start" font-weight="normal" fill="#202124" font-family="Arial, Helvetica, sans-serif">I2C clock SCL (green)</text>
+<line x1="660" y1="192" x2="700" y2="192" stroke="#9334e6" stroke-width="4" stroke-linecap="round"/>
+<text x="712" y="196" font-size="12" text-anchor="start" font-weight="normal" fill="#202124" font-family="Arial, Helvetica, sans-serif">Touch signal (purple)</text>
+<text x="470.0" y="630" font-size="12.5" text-anchor="middle" font-weight="bold" fill="#b3261e" font-family="Arial, Helvetica, sans-serif">OLED and DS3231 share the SAME two I2C wires (SDA and SCL). Use 3V3 for all parts - not 5 V.</text>
+<text x="470.0" y="650" font-size="11.5" text-anchor="middle" font-weight="normal" fill="#5f6368" font-family="Arial, Helvetica, sans-serif">Small arcs mean wires cross without touching. Dots mean wires are joined.</text>
+</svg>

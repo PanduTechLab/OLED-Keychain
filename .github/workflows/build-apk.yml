@@ -1,0 +1,50 @@
+name: Build Android APK (Flutter Cloud Build)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'mobile_app/**'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch: # Allows manual trigger from GitHub Actions tab anytime!
+
+jobs:
+  build:
+    name: Build Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: ☕ Set up Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 💙 Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: 📦 Install Flutter Dependencies
+        run: |
+          cd mobile_app
+          flutter pub get
+
+      - name: 🔨 Build Release APK
+        run: |
+          cd mobile_app
+          flutter build apk --release
+
+      - name: 📤 Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboKeychain-Release-APK
+          path: mobile_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
