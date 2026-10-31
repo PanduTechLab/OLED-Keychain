@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/keychain_service.dart';
 import 'media_screen.dart';
+import 'draw_screen.dart';
 import 'text_screen.dart';
 import 'clock_screen.dart';
 import 'wifi_screen.dart';
@@ -150,6 +151,19 @@ class DashboardScreen extends StatelessWidget {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const MediaScreen()),
+                  ),
+                ),
+                _buildActionTile(
+                  context,
+                  title: 'Live Draw Pad',
+                  subtitle: 'Finger Sketch & Mirror',
+                  icon: Icons.draw_outlined,
+                  color: const Color(0xFFFF7B72),
+                  cardBg: cardBg,
+                  borderColor: borderColor,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const DrawScreen()),
                   ),
                 ),
                 _buildActionTile(

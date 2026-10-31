@@ -60,10 +60,11 @@ static uint32_t restartAt = 0;
 
 // double-tap reactions (order = what you see on each double-tap)
 static const RobotEyes::Emotion REACTIONS[] = {
-  RobotEyes::HAPPY,    RobotEyes::LOVE,       RobotEyes::EXCITED,  RobotEyes::WINK,
-  RobotEyes::COOL,     RobotEyes::SURPRISED,  RobotEyes::CONFUSED, RobotEyes::SUSPICIOUS,
-  RobotEyes::WORRIED,  RobotEyes::SAD,        RobotEyes::CRYING,   RobotEyes::ANGRY,
-  RobotEyes::SLEEPY};
+  RobotEyes::HAPPY,        RobotEyes::LOVE,       RobotEyes::EXCITED,  RobotEyes::WINK,
+  RobotEyes::COOL,         RobotEyes::SURPRISED,  RobotEyes::CONFUSED, RobotEyes::SUSPICIOUS,
+  RobotEyes::WORRIED,      RobotEyes::SAD,        RobotEyes::CRYING,   RobotEyes::ANGRY,
+  RobotEyes::SLEEPY,       RobotEyes::ANIME_WINK, RobotEyes::ANIME_JOY, RobotEyes::CURIOUS,
+  RobotEyes::MUSIC_DJ};
 static const uint8_t REACTION_COUNT = sizeof(REACTIONS) / sizeof(REACTIONS[0]);
 static bool     reactActive = false;
 static uint8_t  reactIndex = 0;
@@ -324,12 +325,98 @@ static void showTypedText(const char* sizeAndText) {   // "<1|2|3><text>"
   drawTextScreen();
 }
 
+// ---------------- live draw pad handlers (OLED_DrawPad protocol) ----------------
+static void drawPadDot(int x, int y, int size) {
+  int r = size / 2;
+  if (r <= 0) u8g2.drawPixel(x, y);
+  else u8g2.drawDisc(x, y, r);
+}
+
+static void drawPadThickLine(int x0, int y0, int x1, int y1, int size) {
+  x0 = constrain(x0, 0, SCREEN_W - 1);
+  x1 = constrain(x1, 0, SCREEN_W - 1);
+  y0 = constrain(y0, 0, SCREEN_H - 1);
+  y1 = constrain(y1, 0, SCREEN_H - 1);
+
+  if (size <= 1) {
+    u8g2.drawLine(x0, y0, x1, y1);
+    return;
+  }
+  int r = size / 2;
+  int dx = abs(x1 - x0), sx = (x0 < x1) ? 1 : -1;
+  int dy = -abs(y1 - y0), sy = (y0 < y1) ? 1 : -1;
+  int err = dx + dy, e2;
+  while (true) {
+    u8g2.drawDisc(x0, y0, r);
+    if (x0 == x1 && y0 == y1) break;
+    e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; }
+    if (e2 <= dx) { err += dx; y0 += sy; }
+  }
+}
+
+static void handleDrawCommand(char* cmd) {
+  if (!cmd || !*cmd) return;
+  if (strncmp(cmd, "CLR", 3) == 0) {
+    u8g2.clearBuffer();
+    u8g2.sendBuffer();
+    mode = Mode::IMAGE;
+    wifiOffPending = false;
+  } else if (cmd[0] == 'P' && cmd[1] == ',') {
+    char* a = strtok(cmd + 2, ",");
+    char* b = strtok(NULL, ",");
+    char* c = strtok(NULL, ",");
+    if (a && b && c) {
+      drawPadDot(atoi(a), atoi(b), atoi(c));
+      u8g2.sendBuffer();
+      mode = Mode::IMAGE;
+      wifiOffPending = false;
+    }
+  } else if (cmd[0] == 'L' && cmd[1] == ',') {
+    char* a = strtok(cmd + 2, ",");
+    char* b = strtok(NULL, ",");
+    char* c = strtok(NULL, ",");
+    char* d = strtok(NULL, ",");
+    char* e = strtok(NULL, ",");
+    if (a && b && c && d && e) {
+      drawPadThickLine(atoi(a), atoi(b), atoi(c), atoi(d), atoi(e));
+      u8g2.sendBuffer();
+      mode = Mode::IMAGE;
+      wifiOffPending = false;
+    }
+  }
+}
+
+static void handleDrawBatch(const char* payload) {
+  static char buf[512];
+  strncpy(buf, payload, sizeof(buf) - 1);
+  buf[sizeof(buf) - 1] = '\0';
+  char* saveptr;
+  char* token = strtok_r(buf, ";", &saveptr);
+  while (token) {
+    handleDrawCommand(token);
+    token = strtok_r(NULL, ";", &saveptr);
+  }
+}
+
 static void onText(uint8_t num, const char* t) {
   switch (t[0]) {
     case 'V': if (t[1] == 0) { wifiOffPending = false; mode = Mode::VIDEO; } break;
     case 'I': if (t[1] == 0) { wifiOffPending = false; mode = Mode::IMAGE; } break;
     case 'E': if (t[1] == 0 && mode == Mode::VIDEO) exitToEyes(millis(), true, false); break;
     case 'G': sendTimeTo(num); break;                                   // page asks for the time
+    case 'D':                                                           // Live Draw Pad command(s) (D:CLR or D:L,...)
+      handleDrawBatch(t + 1);
+      break;
+    case 'C':                                                           // CLR direct command from DrawPad
+      if (strncmp(t, "CLR", 3) == 0) handleDrawCommand((char*)t);
+      break;
+    case 'L':                                                           // L,x0,y0,x1,y1,s line command
+      if (t[1] == ',') handleDrawBatch(t);
+      break;
+    case 'P':                                                           // P,x,y,s point command
+      if (t[1] == ',') handleDrawBatch(t);
+      break;
     case 'H':                                                           // toggle 12-hour (H:12) vs 24-hour (H:24) format
       if (t[1] == ':' && t[2] == '1' && t[3] == '2') {
         net.setTime24H(false);

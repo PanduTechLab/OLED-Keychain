@@ -370,7 +370,7 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
   <!-- Header -->
   <header>
     <div class="brand">
-      <img id="headerLogo" class="brand-logo" alt="Robo Logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOwAAACiCAYAAABCgSEIAAADYklEQVR4nO3dPXbTQBSAUYuTNlDQQMf+V0UHDUXIAkQDJziJLY3m92nu7XJwgjyZTyPJtnK5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALDXsvuRnNq6ruv/Xy/LYm4MyC9lYq8jvUW84/jQewMYO9bUx1KXYCd0JEDRjkGwk8kJT7T9CXYiJYITbV+ChUAEC4EIdhIOZc9BsBCIYCdgdT0PwZLEu576Eiy7ibU/wZ5cqcNhsY5BsGwS6zgeem8AfYgwJissBCJYCESwJ+b11/MRLAQiWAhEsBCIYCEQwUIggp30CrEryDG5L3FwNcLzLqhxCTaoViukeMci2GB6HMqKdhzOYQPpdd7pfHccVthGTPq/E84f2coi2IpEujH5xJtMsBUINXESCnc357CFidWY1WSFLUSo+ay026ywBYi1DOO4TbCZTLKyjOd9gmU4or1NsBlMrHqM7fsEC4G4StxoBVie7z/847evlzP4/f3HzX9bH9OnmyvH1wTbOdizhLonXMHmE2yj86vXwZ411HvRCjafc9gOZoh1pufZkmAbm20S5z5fV4uvCZbqZttJ1STYhkxccgk24dDsn+xRn1DOzsq4vxDsDiUitbrmW+0sBUss6+TRWmEhEMFumH2Pzlgeem8A6e/JbXVevLUNzsvb89bERivsp89fioVaO5zUbdj7/z/9+nkpYZn4pm0OicneYRz5Ho4R7ECOTnzBzEOwEIhgIRDBQiCChUAEC4EIFgIRLAQiWAhEsBCIYCEQwUIggoVABAuBCHYgRz/X6oPk8xDsYFLjKx3rkZ9nh9HOtJ/cH/WOE2fmjhP5rLAQiGA3zHz/IMYjWAhEsI1WWfddKmOZ/IhHsDvNPlFGsPgduJH4kQnjrwG0PcIQ6gsrbEMOi8kl2MZmjHbG51yLYDuYaQLnPleHw9cEe4CrxvvMtGNqxZXPg1IvPC3P6zTvw70V6vqYPt2ssNcE2znYM8W7taKmBivWtwSbwcs7dQn2LeewDEms7xNsBpOK1gSbSbTlGdPbBFuACVaOsbxPsIWYaMawBcEWJFpjV5uXdSrxks/OCegjc0kEW5lwb0w8oR4i2IZmjlegAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMDlrP4AeYA30ylt+rIAAAAASUVORK5CYII=">
+      <img id="headerLogo" class="brand-logo" alt="Robo Logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGUAAABdCAYAAAC8VagPAAACnUlEQVR4nO2cy1LDMAxF40y3hAUb2PH/X8UONiwaPkBMmSnT6TSOH5J9I9+za2nTWMeS7KYkTIMgInL7OIQQJlBgT8xCxBZoguZpcCG5r22BSylSEGQkMe6kSEVwUcS4kiIKQUUQ40qKFygFEDdSBKDsaOFGiidcSBFHWeJGiiYIu3tKARPiQooolS4UIS6keBNy4TQ5JYAFOgdmCiCUAsihpYiz/YkLKV6hFEAoBRBKAYRSAJm9rrzkwCsz+F2vGAQXfbcPe3LSaKYjCoI7IelQdtDEQPWUXn1AwPpP8DqwXmhkXdUBKMJGUNGbKMNWTnZPoZB8cmOWbJAy2mVMUqZQiA6pcdyVQiG6pMQTap8yCrIjJiqFWWJHLLbMFECC2jLuJ/7y5f1t8sD68bn5N3kKKisycyleZKTIMZVS0kvupXiVEROjJcWkp4wgxHKc6lJGEaI13kdViasvwImoKmW0LLFivk2jK2af5pilYkLex/1PioYIZkk9Vw/sKYBiKAWQmT0EjxPid0it+tTeOfTqk0ErU55fXtVkWAcn9xxSP//8/TVpMFxPWQsmRcl7DiOldHBr46D0ZrhMOQKUAgilAEIpgFAKIJQCCKUAQimAUAoglAIIpQBCKYBQyuhSSq+LLIP9dKl5puQGeFEWUnK81pOi+ZVHz5x55dEvM9rNYghXX7iNXiNbRruObsXFxf/qi2WsP1cHp0dP8leTbSvFfUKo7lNYwkA3jyOKWZXHbLKjH0nMWjnW5P8O5mqs7+TjzQ0UZRzmjhOevu1ddzIjV8pWRYoehUtjW7ak8CJXJ2J9OyqFu/w+7GYKxeizF9Ok8kUxeqTEMrmnUAzYLXBzD0rqYlccZC6X7SZy9cynHP2qolqORhYUFEv7Lz8sN8tiE24cAAAAAElFTkSuQmCC">
       <div>
         <h1>Robo Keychain Studio</h1>
         <p>ESP32-C3 Wireless OLED Hub &bull; 128&times;64</p>
@@ -569,6 +569,48 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
 
       <button id="btnSetCustomTime" class="btn btn-alt btn-block">Set Custom Time</button>
       <small style="color:var(--text-muted);font-size:12px;">DS3231 battery maintains time even when keychain is powered off.</small>
+    </div>
+
+    <!-- Card: Live OLED Draw Pad -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">&#9998; Live OLED Draw Pad</span>
+        <span class="card-badge">Touch Mirror</span>
+      </div>
+
+      <!-- Simulated OLED Screen for Drawing -->
+      <div class="oled-hardware-frame">
+        <div class="oled-rivet rivet-tl"></div>
+        <div class="oled-rivet rivet-tr"></div>
+        <div class="oled-rivet rivet-bl"></div>
+        <div class="oled-rivet rivet-br"></div>
+        <div class="oled-glass" style="cursor:crosshair;">
+          <canvas id="drawPad" width="128" height="64" style="touch-action:none;display:block;width:100%;height:auto;aspect-ratio:2/1;background:#000;border-radius:4px;"></canvas>
+        </div>
+        <div class="oled-spec-bar">
+          <span>LIVE MIRROR</span>
+          <span id="penSizeReadout">Pen: 2px</span>
+          <span>SSD1306</span>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Pen Size Adjustment</span>
+          <span class="control-val" id="valDrawPenSize">2px</span>
+        </div>
+        <input id="rngDrawPenSize" type="range" min="1" max="8" value="2" step="1">
+      </div>
+
+      <div class="toggle-row">
+        <label class="toggle-item"><input type="checkbox" id="chkLiveDraw" checked> Real-time streaming to OLED as you sketch</label>
+      </div>
+
+      <div class="btn-group">
+        <button id="btnSendDraw" class="btn">&#128228; Show on OLED</button>
+        <button id="btnClearDraw" class="btn btn-danger">&#128465; Clear Panel</button>
+      </div>
+      <small style="color:var(--text-muted);font-size:12px;">Draw with finger or mouse &bull; Instant mirror on keychain screen without lag.</small>
     </div>
 
     <!-- Card 6: Wi-Fi Security & Password Manager -->
@@ -1320,6 +1362,148 @@ $('btnChangePassword').onclick = () => {
     showAlert('Failed to send: Not connected to keychain.', 'danger');
   }
 };
+
+/* ---------- Live OLED Draw Pad Controller ---------- */
+(function() {
+  const pad = $('drawPad');
+  if (!pad) return;
+  const pctx = pad.getContext('2d');
+  pctx.fillStyle = '#000';
+  pctx.fillRect(0, 0, 128, 64);
+
+  const rngSize = $('rngDrawPenSize');
+  const valSize = $('valDrawPenSize');
+  const txtSize = $('penSizeReadout');
+  const chkLive = $('chkLiveDraw');
+  const btnShow = $('btnSendDraw');
+  const btnClr = $('btnClearDraw');
+
+  let penSize = parseInt(rngSize.value, 10);
+  rngSize.oninput = () => {
+    penSize = parseInt(rngSize.value, 10);
+    valSize.textContent = penSize + 'px';
+    txtSize.textContent = 'Pen: ' + penSize + 'px';
+  };
+
+  let drawing = false, lastX = 0, lastY = 0;
+  let queue = [];
+
+  function sendCmd(cmd) {
+    if (!chkLive.checked) return;
+    queue.push(cmd);
+  }
+
+  function flushPadQueue() {
+    if (queue.length && ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(queue.join(';'));
+      queue = [];
+    }
+    requestAnimationFrame(flushPadQueue);
+  }
+  requestAnimationFrame(flushPadQueue);
+
+  function getPoint(e) {
+    const rect = pad.getBoundingClientRect();
+    const cx = e.touches ? e.touches[0].clientX : e.clientX;
+    const cy = e.touches ? e.touches[0].clientY : e.clientY;
+    let x = Math.round((cx - rect.left) / rect.width * 128);
+    let y = Math.round((cy - rect.top) / rect.height * 64);
+    x = Math.max(0, Math.min(127, x));
+    y = Math.max(0, Math.min(63, y));
+    return [x, y];
+  }
+
+  function padDot(x, y, s) {
+    pctx.fillStyle = '#00f2fe';
+    pctx.beginPath();
+    pctx.arc(x, y, Math.max(0.5, s / 2), 0, Math.PI * 2);
+    pctx.fill();
+  }
+
+  function padLine(x0, y0, x1, y1, s) {
+    pctx.strokeStyle = '#00f2fe';
+    pctx.lineWidth = s;
+    pctx.lineCap = 'round';
+    pctx.lineJoin = 'round';
+    pctx.beginPath();
+    pctx.moveTo(x0, y0);
+    pctx.lineTo(x1, y1);
+    pctx.stroke();
+    padDot(x1, y1, s);
+  }
+
+  function onDown(e) {
+    e.preventDefault();
+    drawing = true;
+    const [x, y] = getPoint(e);
+    lastX = x; lastY = y;
+    padDot(x, y, penSize);
+    sendCmd('P,' + x + ',' + y + ',' + penSize);
+  }
+
+  function onMove(e) {
+    if (!drawing) return;
+    e.preventDefault();
+    const [x, y] = getPoint(e);
+    if (x === lastX && y === lastY) return;
+    padLine(lastX, lastY, x, y, penSize);
+    sendCmd('L,' + lastX + ',' + lastY + ',' + x + ',' + y + ',' + penSize);
+    lastX = x; lastY = y;
+  }
+
+  function onUp() {
+    drawing = false;
+  }
+
+  pad.addEventListener('mousedown', onDown);
+  pad.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+
+  pad.addEventListener('touchstart', onDown, { passive: false });
+  pad.addEventListener('touchmove', onMove, { passive: false });
+  pad.addEventListener('touchend', onUp);
+  pad.addEventListener('touchcancel', onUp);
+
+  btnClr.onclick = () => {
+    pctx.fillStyle = '#000';
+    pctx.fillRect(0, 0, 128, 64);
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send('CLR');
+    }
+    showAlert('Draw pad cleared.', 'info');
+  };
+
+  btnShow.onclick = () => {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      showAlert('Keychain offline. Connect to Wi-Fi first.', 'danger');
+      return;
+    }
+    stopStream();
+    // Pack 128x64 pixels into 1024-byte OLED buffer
+    const imgData = pctx.getImageData(0, 0, 128, 64);
+    const buf = new Uint8Array(1024);
+    const d = imgData.data;
+    for (let y = 0; y < 64; y++) {
+      const page = y >> 3;
+      const bit = y & 7;
+      for (let x = 0; x < 128; x++) {
+        const idx = (y * 128 + x) * 4;
+        const bright = (d[idx] > 30 || d[idx+1] > 30 || d[idx+2] > 30);
+        if (bright) {
+          buf[page * 128 + x] |= (1 << bit);
+        }
+      }
+    }
+    sendWsText('I');
+    setTimeout(() => {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(buf.buffer);
+        showAlert('Draw pad frame synced to OLED!', 'success');
+      }
+    }, 60);
+  };
+})();
+
 </script>
 </body>
 </html>

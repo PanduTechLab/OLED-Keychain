@@ -1,7 +1,6 @@
 #pragma once
 // =====================================================================
-//  RobotEyes.h  -  robot eye animation (all 14 expressions from your
-//  oled_eyes_animation.ino reference), wrapped in a class.
+//  RobotEyes.h  -  robot eye animation (14 standard + 4 new emoji expressions)
 //
 //    begin(now)             reset to a neutral face, clear any reaction
 //    setHappy(on, now)      touch-and-hold override (cute face)
@@ -16,17 +15,18 @@
 
 class RobotEyes {
  public:
-  // same order as the reference sketch
   enum Emotion : uint8_t {
     NEUTRAL, HAPPY, SAD, SURPRISED, SLEEPY, ANGRY,
     LOVE, EXCITED, WINK, CONFUSED, WORRIED, COOL, CRYING, SUSPICIOUS,
+    ANIME_WINK, ANIME_JOY, CURIOUS, MUSIC_DJ,
     EMOTION_COUNT
   };
 
   static const char* name(uint8_t e) {
     static const char* const N[EMOTION_COUNT] = {
       "neutral", "happy", "sad", "surprised", "sleepy", "angry",
-      "love", "excited", "wink", "confused", "worried", "cool", "crying", "suspicious"};
+      "love", "excited", "wink", "confused", "worried", "cool", "crying", "suspicious",
+      "anime_wink", "anime_joy", "curious", "music_dj"};
     return e < EMOTION_COUNT ? N[e] : "?";
   }
 
@@ -72,8 +72,10 @@ class RobotEyes {
 
   // Call every loop.
   void run(uint32_t now, U8G2& d) {
-    // 1. automatic blinking (not while winking: one eye is already closed)
-    if (shown != WINK && !isBlinking && now - lastBlink >= blinkInterval) {
+    // 1. automatic blinking (not while winking or custom emoji: one eye is already styled)
+    bool isCustomEmoji = (shown == ANIME_WINK || shown == ANIME_JOY || shown == CURIOUS || shown == MUSIC_DJ);
+
+    if (shown != WINK && !isCustomEmoji && !isBlinking && now - lastBlink >= blinkInterval) {
       isBlinking = true;
       lastBlink = now;
       blinkInterval = random(2000, 6000);
@@ -87,7 +89,7 @@ class RobotEyes {
       lastAction = now;
       actionInterval = random(1500, 4000);
       if (reactionOn) {
-        if (random(100) < 60) saccade();            // keep the expression, just look around
+        if (!isCustomEmoji && random(100) < 60) saccade();
       } else if (random(100) < 40) {
         saccade();
       } else {
@@ -98,13 +100,26 @@ class RobotEyes {
     // 3. update + draw
     if (now - lastFrame >= EYE_FRAME_MS) {
       lastFrame = now;
-      leftEye.update(isBlinking);
-      rightEye.update(isBlinking);
-      mouth.update(isBlinking);
+
       d.clearBuffer();
-      leftEye.draw(d);
-      rightEye.draw(d);
-      mouth.draw(d);
+      d.setDrawColor(1);
+
+      if (shown == ANIME_WINK) {
+        drawAnimeWink(d, now);
+      } else if (shown == ANIME_JOY) {
+        drawAnimeJoy(d, now);
+      } else if (shown == CURIOUS) {
+        drawCurious(d, now);
+      } else if (shown == MUSIC_DJ) {
+        drawMusicDj(d, now);
+      } else {
+        leftEye.update(isBlinking);
+        rightEye.update(isBlinking);
+        mouth.update(isBlinking);
+        leftEye.draw(d);
+        rightEye.draw(d);
+        mouth.draw(d);
+      }
       d.sendBuffer();
     }
   }
@@ -150,6 +165,120 @@ class RobotEyes {
   uint32_t lastAction = 0, actionInterval = 2000;
   uint32_t lastFrame = 0;
 
+  // ---------------- Custom Anime / Emoji Eye Renderers ----------------
+  // 1. Anime Wink with Blush Cheeks and Smirk Mouth
+  void drawAnimeWink(U8G2& d, uint32_t now) {
+    // Left eye: Large solid circle
+    d.drawDisc(38, 26, 14);
+
+    // Right eye: Wink chevron ">"
+    for (int t = 0; t < 3; t++) {
+      d.drawLine(78, 18 + t, 94, 26 + t);
+      d.drawLine(94, 26 + t, 78, 34 + t);
+    }
+
+    // Blush cheeks: "///" under each eye
+    for (int i = 0; i < 3; i++) {
+      int xLeft = 24 + i * 5;
+      d.drawLine(xLeft, 47, xLeft + 4, 42);
+      int xRight = 84 + i * 5;
+      d.drawLine(xRight, 47, xRight + 4, 42);
+    }
+
+    // Cat mouth / smirk "_T"
+    d.drawLine(56, 45, 68, 45);
+    d.drawLine(56, 46, 68, 46);
+    d.drawLine(68, 45, 68, 39);
+    d.drawLine(69, 45, 69, 39);
+  }
+
+  // 2. Anime Joy with Double Chevron Eyes, Blush & Wide Smile
+  void drawAnimeJoy(U8G2& d, uint32_t now) {
+    // Left eye: "<"
+    for (int t = 0; t < 3; t++) {
+      d.drawLine(44, 18 + t, 28, 26 + t);
+      d.drawLine(28, 26 + t, 44, 34 + t);
+    }
+
+    // Right eye: ">"
+    for (int t = 0; t < 3; t++) {
+      d.drawLine(84, 18 + t, 100, 26 + t);
+      d.drawLine(100, 26 + t, 84, 34 + t);
+    }
+
+    // Blush cheeks: "///" under both eyes
+    for (int i = 0; i < 3; i++) {
+      int xLeft = 20 + i * 5;
+      d.drawLine(xLeft, 47, xLeft + 4, 42);
+      int xRight = 88 + i * 5;
+      d.drawLine(xRight, 47, xRight + 4, 42);
+    }
+
+    // Cheerful open smile "D"
+    d.drawDisc(64, 42, 10);
+    d.setDrawColor(0);
+    d.drawBox(50, 32, 28, 10); // cut top half so it becomes a bottom semicircle
+    d.setDrawColor(1);
+    d.drawLine(54, 42, 74, 42);
+  }
+
+  // 3. Curious / Wide-Eyed Anime Emoji with Eyebrows and "o" Mouth
+  void drawCurious(U8G2& d, uint32_t now) {
+    // Eyebrows raised
+    d.drawLine(28, 12, 42, 10);
+    d.drawLine(28, 13, 42, 11);
+    d.drawLine(86, 10, 100, 12);
+    d.drawLine(86, 11, 100, 13);
+
+    // Left hollow round eye
+    d.drawCircle(38, 30, 14);
+    d.drawCircle(38, 30, 13);
+    // Pupil looking up-right
+    d.drawDisc(43, 25, 6);
+
+    // Right hollow round eye
+    d.drawCircle(88, 30, 14);
+    d.drawCircle(88, 30, 13);
+    // Pupil looking up-right
+    d.drawDisc(93, 25, 6);
+
+    // Surprised "o" mouth
+    d.drawCircle(64, 47, 5);
+    d.drawCircle(64, 47, 4);
+  }
+
+  // 4. Music / DJ Robot with Animated Soundwave Equalizers
+  void drawMusicDj(U8G2& d, uint32_t now) {
+    // Left hollow eye + pupil
+    d.drawCircle(44, 30, 14);
+    d.drawCircle(44, 30, 13);
+    d.drawDisc(44, 30, 5);
+
+    // Right hollow eye + pupil
+    d.drawCircle(84, 30, 14);
+    d.drawCircle(84, 30, 13);
+    d.drawDisc(84, 30, 5);
+
+    // Sleek flat bar mouth "_"
+    d.drawBox(54, 44, 20, 3);
+
+    // Pulsing side equalizer bars (music vibes)
+    int pulse = ((now / 150) % 3);
+    int h1 = 8  + pulse * 3;
+    int h2 = 18 - pulse * 2;
+    int h3 = 12 + pulse * 4;
+
+    // Left equalizer bars
+    d.drawBox(10, 30 - h1 / 2, 3, h1);
+    d.drawBox(16, 30 - h2 / 2, 3, h2);
+    d.drawBox(22, 30 - h3 / 2, 3, h3);
+
+    // Right equalizer bars
+    d.drawBox(103, 30 - h3 / 2, 3, h3);
+    d.drawBox(109, 30 - h2 / 2, 3, h2);
+    d.drawBox(115, 30 - h1 / 2, 3, h1);
+  }
+
   void backToIdle(uint32_t now) {
     setEmotion(NEUTRAL);
     lastAction = now;
@@ -174,7 +303,7 @@ class RobotEyes {
 
   void setEmotion(Emotion emo) {
     shown = emo;
-    if (emo == WINK) isBlinking = false;       // reference sketch: no auto-blink while winking
+    if (emo == WINK) isBlinking = false;
 
     float cy = EYE_CY;
     float lx = (SCREEN_W / 2.0f) - 24;
@@ -242,6 +371,12 @@ class RobotEyes {
       case SUSPICIOUS:
         setEyeTargets(lx, cy + 5, 26, 12, rx, cy + 1, 24, 20);
         setMouthTargets(mx, my, 16, 3);
+        break;
+      case ANIME_WINK:
+      case ANIME_JOY:
+      case CURIOUS:
+      case MUSIC_DJ:
+        // Handled by custom renderers
         break;
       default:
         break;
