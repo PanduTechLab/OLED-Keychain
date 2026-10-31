@@ -242,7 +242,9 @@ robo-keychain/
 
 This project is released under the **MIT License** – see the [LICENSE](LICENSE) file. You are free to use, change and share it, just keep the copyright notice.
 
-## 📣 Follow the project
+## Connect with me
 
+- YouTube: [https://www.youtube.com/@Pandutechlab](https://www.youtube.com/@PandusTechLab)
+- Instagram: [https://www.instagram.com/Pandutechlab](https://www.instagram.com/pandutechlab)
 
-<p align="center">If you like this project, give it a ⭐ on GitHub and share your build!</p>
+If this project helped you, give it a star on GitHub.
