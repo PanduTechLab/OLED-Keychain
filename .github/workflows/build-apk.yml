@@ -5,10 +5,6 @@ on:
     branches:
       - main
       - master
-  pull_request:
-    branches:
-      - main
-      - master
   workflow_dispatch: # Allows manual trigger from GitHub Actions tab anytime!
 
 jobs:
@@ -32,20 +28,30 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: 📦 Install Flutter Dependencies
+      - name: 🚀 Generate Complete Android Scaffolding
         run: |
           cd mobile_app
+          # Generate complete official Android project scaffolding with matching Gradle wrapper
+          flutter create . --platforms=android --org=com.pandutechlab --project-name=robo_keychain_app
+          
+          # Inject network permissions into AndroidManifest.xml
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST" ]; then
+            sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>' "$MANIFEST"
+            sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
+          fi
+
           flutter pub get
 
       - name: 🔨 Build Release APK
         run: |
           cd mobile_app
-          flutter build apk --release
+          flutter build apk --release --no-tree-shake-icons
 
       - name: 📤 Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: RoboKeychain-Release-APK
-          path: mobile_app/build/app/outputs/flutter-apk/app-release.apk
+          path: mobile_app/build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
           retention-days: 30
