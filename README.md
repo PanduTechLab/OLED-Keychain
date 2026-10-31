@@ -1,17 +1,10 @@
-<h1 align="center">🤖 Robo Keychain</h1>
+<h1 align="center"> Robo Keychain</h1>
 
 <p align="center">
   A pocket-size ESP32-C3 gadget with <b>animated robot eyes</b>, a <b>real-time clock</b>,
   a <b>touch sensor</b>, and its own <b>Wi-Fi page</b> where you can send videos, pictures and text to the OLED screen from your phone.
 </p>
 
-<p align="center">
-  <a href="https://www.youtube.com/@YOUR_CHANNEL"><img alt="YouTube" src="https://img.shields.io/badge/YouTube-Watch%20%26%20Subscribe-red?logo=youtube&logoColor=white"></a>
-  <a href="https://www.instagram.com/YOUR_USERNAME/"><img alt="Instagram" src="https://img.shields.io/badge/Instagram-Follow-E4405F?logo=instagram&logoColor=white"></a>
-  <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-green.svg">
-  <img alt="ESP32-C3" src="https://img.shields.io/badge/Board-ESP32--C3-blue">
-  <img alt="Arduino" src="https://img.shields.io/badge/Made%20with-Arduino-00979D?logo=arduino&logoColor=white">
-</p>
 
 ---
 
