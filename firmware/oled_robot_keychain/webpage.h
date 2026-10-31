@@ -1,29 +1,18 @@
 #pragma once
 // =====================================================================
 //  webpage.h  -  Responsive Web Dashboard served by ESP32-C3
-//  Served at http://192.168.4.1 (or any captive portal query)
-//
-//  Communication Protocol:
-//    Client -> ESP32:
-//      "V"                         : Video streaming start
-//      "I"                         : Single image follow
-//      "E"                         : Video ended / stopped
-//      "G"                         : Request RTC clock time
-//      "T<YYYY-MM-DD HH:MM:SS>"    : Set RTC clock time
-//      "M<1|2|3><text>"            : Send typed text (1=Small, 2=Med, 3=Lrg)
-//      "W:<old_pass>|<new_pass>"   : Verified Wi-Fi password change
-//      Binary (1024 bytes)         : OLED SSD1306/SH1106 bitmap buffer
-//
-//    ESP32 -> Client:
-//      "R"                         : Flow control ACK (Ready for next frame)
-//      "X"                         : Stopped from touch sensor (3 taps)
-//      "T:OK <time>" | "T:UNSET <time>" | "T:NORTC" | "T:FAIL"
-//      "W:OK" | "W:WRONG_OLD" | "W:BAD_NEW" | "W:FLASH_ERROR"
+//  Served at http://192.168.4.1 (or captive portal)
+//  Features:
+//    - New Robot Logo (White frame, Electric Blue eyes)
+//    - Light Mode / Dark Mode instant theme toggle
+//    - 12-Hour (AM/PM) vs 24-Hour OLED clock toggle
+//    - Video, GIF & Image streaming with ACK flow control
+//    - Two-factor verified Wi-Fi password management
 // =====================================================================
 #include <Arduino.h>
 
 const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -42,7 +31,26 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     --success: #3fb950;
     --danger: #f85149;
     --warning: #d29922;
-    --accent: #58a6ff;
+    --input-bg: #0d1117;
+    --btn-alt-bg: #21262d;
+    --clock-bg: #090d13;
+  }
+  [data-theme="light"] {
+    --bg-main: #f6f8fa;
+    --bg-card: #ffffff;
+    --bg-card-hover: #f3f4f6;
+    --border-color: #d0d7de;
+    --primary: #0969da;
+    --primary-glow: rgba(9, 105, 218, 0.2);
+    --secondary: #218bff;
+    --text-main: #1f2328;
+    --text-muted: #656d76;
+    --success: #1a7f37;
+    --danger: #cf222e;
+    --warning: #9a6700;
+    --input-bg: #f6f8fa;
+    --btn-alt-bg: #eaeef2;
+    --clock-bg: #f6f8fa;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -51,56 +59,62 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     color: var(--text-main);
     padding: 16px 12px 40px;
     line-height: 1.45;
+    transition: background 0.3s, color 0.3s;
     -webkit-font-smoothing: antialiased;
   }
-  .app-container {
-    max-width: 1140px;
-    margin: 0 auto;
-  }
-  /* Header & Navigation Bar */
+  .app-container { max-width: 1140px; margin: 0 auto; }
   header {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: 14px;
-    padding: 14px 18px;
+    padding: 12px 18px;
     margin-bottom: 18px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
   }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .brand-icon {
-    font-size: 26px;
-    filter: drop-shadow(0 0 8px var(--primary));
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-logo {
+    width: 38px;
+    height: 26px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 6px var(--primary));
   }
   .brand h1 {
-    font-size: 19px;
+    font-size: 18px;
     font-weight: 700;
     letter-spacing: -0.3px;
-    background: linear-gradient(135deg, #fff 0%, var(--primary) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: var(--text-main);
   }
-  .brand p {
+  .brand p { font-size: 11px; color: var(--text-muted); }
+  .header-actions { display: flex; align-items: center; gap: 10px; }
+  .theme-toggle-btn {
+    background: var(--btn-alt-bg);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 6px 12px;
     font-size: 12px;
-    color: var(--text-muted);
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
   }
+  .theme-toggle-btn:hover { border-color: var(--primary); }
   .status-badge {
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 6px 14px;
     border-radius: 20px;
-    background: #0d1117;
+    background: var(--input-bg);
     border: 1px solid var(--border-color);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 500;
   }
   .status-dot {
@@ -108,19 +122,11 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     height: 9px;
     border-radius: 50%;
     background: var(--danger);
-    transition: all 0.3s ease;
   }
-  .status-dot.online {
-    background: var(--success);
-    box-shadow: 0 0 10px var(--success);
-  }
-  .status-dot.connecting {
-    background: var(--warning);
-    animation: blink 1s infinite alternate;
-  }
+  .status-dot.online { background: var(--success); box-shadow: 0 0 10px var(--success); }
+  .status-dot.connecting { background: var(--warning); animation: blink 1s infinite alternate; }
   @keyframes blink { from { opacity: 0.3; } to { opacity: 1; } }
 
-  /* Dashboard Multi-column Responsive Grid */
   .grid-layout {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
@@ -131,7 +137,7 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     border: 1px solid var(--border-color);
     border-radius: 14px;
     padding: 16px;
-    box-shadow: 0 4px 18px rgba(0,0,0,0.22);
+    box-shadow: 0 4px 18px rgba(0,0,0,0.08);
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -140,7 +146,7 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid rgba(255,255,255,0.06);
+    border-bottom: 1px solid var(--border-color);
     padding-bottom: 10px;
   }
   .card-title {
@@ -155,7 +161,7 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     font-size: 11px;
     padding: 2px 8px;
     border-radius: 10px;
-    background: #21262d;
+    background: var(--btn-alt-bg);
     color: var(--text-muted);
     font-weight: 500;
   }
@@ -167,7 +173,7 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     border-radius: 16px;
     padding: 14px;
     position: relative;
-    box-shadow: inset 0 2px 4px rgba(255,255,255,0.1), 0 8px 24px rgba(0,0,0,0.5);
+    box-shadow: inset 0 2px 4px rgba(255,255,255,0.1), 0 8px 24px rgba(0,0,0,0.4);
   }
   .oled-rivet {
     position: absolute;
@@ -202,21 +208,18 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     aspect-ratio: 2 / 1;
     display: block;
     image-rendering: pixelated;
-    image-rendering: -moz-crisp-edges;
-    image-rendering: crisp-edges;
     background: #000;
   }
   .oled-spec-bar {
     display: flex;
     justify-content: space-between;
     font-size: 11px;
-    color: var(--text-muted);
+    color: #8b949e;
     margin-top: 8px;
     padding: 0 4px;
     font-family: monospace;
   }
 
-  /* Form Elements & Buttons */
   .btn {
     display: inline-flex;
     align-items: center;
@@ -231,87 +234,57 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     font-size: 14px;
     cursor: pointer;
     transition: all 0.2s ease;
-    text-decoration: none;
   }
-  .btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 14px var(--primary-glow);
-  }
-  .btn:active { transform: translateY(0); }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px var(--primary-glow); }
   .btn-alt {
-    background: #21262d;
+    background: var(--btn-alt-bg);
     color: var(--text-main);
     border: 1px solid var(--border-color);
   }
-  .btn-alt:hover {
-    background: #2a313c;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-  }
-  .btn-danger {
-    background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%);
-    color: #fff;
-  }
+  .btn-alt:hover { border-color: var(--primary); }
+  .btn-danger { background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%); color: #fff; }
   .btn-block { width: 100%; }
-  .btn-group {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
+  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
   .btn-group .btn { flex: 1; min-width: 90px; }
 
-  /* Upload Drop Zone */
   .upload-box {
-    border: 2px dashed #30363d;
+    border: 2px dashed var(--border-color);
     border-radius: 12px;
     padding: 18px 12px;
     text-align: center;
     cursor: pointer;
     transition: all 0.2s ease;
-    background: #0e1217;
+    background: var(--input-bg);
   }
   .upload-box:hover {
     border-color: var(--primary);
     background: rgba(0, 242, 254, 0.04);
   }
-  .upload-icon { font-size: 28px; margin-bottom: 6px; }
+  .upload-icon { font-size: 26px; margin-bottom: 6px; }
   input[type=file] { display: none; }
 
-  /* Input Controls */
-  .control-group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .control-label {
-    font-size: 13px;
-    color: var(--text-muted);
-    display: flex;
-    justify-content: space-between;
-  }
-  .control-val {
-    color: var(--primary);
-    font-weight: 600;
-  }
+  .control-group { display: flex; flex-direction: column; gap: 6px; }
+  .control-label { font-size: 13px; color: var(--text-muted); display: flex; justify-content: space-between; }
+  .control-val { color: var(--primary); font-weight: 600; }
   select, input[type=text], input[type=password], input[type=datetime-local], textarea {
     width: 100%;
-    background: #0d1117;
+    background: var(--input-bg);
     border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 9px 12px;
     color: var(--text-main);
     font-size: 14px;
     outline: none;
-    transition: border-color 0.2s;
   }
   select:focus, input:focus, textarea:focus {
     border-color: var(--primary);
-    box-shadow: 0 0 0 2px rgba(0,242,254,0.15);
+    box-shadow: 0 0 0 2px var(--primary-glow);
   }
   input[type=range] {
     -webkit-appearance: none;
     width: 100%;
     height: 6px;
-    background: #21262d;
+    background: var(--btn-alt-bg);
     border-radius: 3px;
     outline: none;
     margin: 6px 0;
@@ -323,28 +296,11 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     border-radius: 50%;
     background: var(--primary);
     cursor: pointer;
-    box-shadow: 0 0 6px var(--primary);
   }
-  .toggle-row {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    flex-wrap: wrap;
-    font-size: 13px;
-  }
-  .toggle-item {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    cursor: pointer;
-  }
-  .toggle-item input[type=checkbox] {
-    accent-color: var(--primary);
-    width: 16px;
-    height: 16px;
-  }
+  .toggle-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13px; }
+  .toggle-item { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+  .toggle-item input[type=checkbox] { accent-color: var(--primary); width: 16px; height: 16px; }
 
-  /* Text mode preview */
   pre.oled-text-preview {
     background: #000;
     border: 1px solid #1f2733;
@@ -355,50 +311,47 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     font-size: 13px;
     min-height: 52px;
     white-space: pre-wrap;
-    box-shadow: inset 0 2px 6px rgba(0,0,0,0.6);
   }
 
-  /* Info / Alert Banner */
-  .banner {
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-size: 13px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
+  .banner { padding: 8px 12px; border-radius: 8px; font-size: 13px; display: flex; align-items: center; gap: 8px; }
   .banner-info { background: #13233a; border: 1px solid #1f4273; color: #79c0ff; }
   .banner-success { background: #11281a; border: 1px solid #1b4b2c; color: #56d364; }
   .banner-danger { background: #2f1519; border: 1px solid #5a1e24; color: #ff7b72; }
   .hidden { display: none !important; }
 
-  /* Clock digital readout */
   .digital-clock-readout {
-    background: #090d13;
-    border: 1px solid #202734;
+    background: var(--clock-bg);
+    border: 1px solid var(--border-color);
     border-radius: 10px;
     padding: 12px;
     text-align: center;
     font-family: monospace;
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 700;
     color: var(--primary);
     letter-spacing: 1px;
-    box-shadow: inset 0 2px 8px rgba(0,0,0,0.8);
   }
-  .clock-status-tag {
-    font-size: 11px;
-    font-family: sans-serif;
-    color: var(--text-muted);
-    margin-top: 4px;
+  .clock-status-tag { font-size: 11px; font-family: sans-serif; color: var(--text-muted); margin-top: 4px; }
+  .clock-mode-group { display: flex; gap: 8px; margin: 8px 0; }
+  .clock-mode-btn {
+    flex: 1;
+    background: var(--btn-alt-bg);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+  .clock-mode-btn.active {
+    background: var(--primary);
+    color: #0c1017;
+    border-color: var(--primary);
   }
 
-  /* Pass eye toggle button */
-  .input-with-eye {
-    position: relative;
-    display: flex;
-    align-items: center;
-  }
+  .input-with-eye { position: relative; display: flex; align-items: center; }
   .eye-btn {
     position: absolute;
     right: 10px;
@@ -407,16 +360,8 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     color: var(--text-muted);
     cursor: pointer;
     font-size: 15px;
-    padding: 4px;
   }
-
-  /* Footer */
-  footer {
-    text-align: center;
-    margin-top: 24px;
-    font-size: 12px;
-    color: var(--text-muted);
-  }
+  footer { text-align: center; margin-top: 24px; font-size: 12px; color: var(--text-muted); }
 </style>
 </head>
 <body>
@@ -425,15 +370,18 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
   <!-- Header -->
   <header>
     <div class="brand">
-      <div class="brand-icon">&#129302;</div>
+      <img id="headerLogo" class="brand-logo" alt="Robo Logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOwAAACiCAYAAABCgSEIAAADYklEQVR4nO3dPXbTQBSAUYuTNlDQQMf+V0UHDUXIAkQDJziJLY3m92nu7XJwgjyZTyPJtnK5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALDXsvuRnNq6ruv/Xy/LYm4MyC9lYq8jvUW84/jQewMYO9bUx1KXYCd0JEDRjkGwk8kJT7T9CXYiJYITbV+ChUAEC4EIdhIOZc9BsBCIYCdgdT0PwZLEu576Eiy7ibU/wZ5cqcNhsY5BsGwS6zgeem8AfYgwJissBCJYCESwJ+b11/MRLAQiWAhEsBCIYCEQwUIggp30CrEryDG5L3FwNcLzLqhxCTaoViukeMci2GB6HMqKdhzOYQPpdd7pfHccVthGTPq/E84f2coi2IpEujH5xJtMsBUINXESCnc357CFidWY1WSFLUSo+ay026ywBYi1DOO4TbCZTLKyjOd9gmU4or1NsBlMrHqM7fsEC4G4StxoBVie7z/847evlzP4/f3HzX9bH9OnmyvH1wTbOdizhLonXMHmE2yj86vXwZ411HvRCjafc9gOZoh1pufZkmAbm20S5z5fV4uvCZbqZttJ1STYhkxccgk24dDsn+xRn1DOzsq4vxDsDiUitbrmW+0sBUss6+TRWmEhEMFumH2Pzlgeem8A6e/JbXVevLUNzsvb89bERivsp89fioVaO5zUbdj7/z/9+nkpYZn4pm0OicneYRz5Ho4R7ECOTnzBzEOwEIhgIRDBQiCChUAEC4EIFgIRLAQiWAhEsBCIYCEQwUIggoVABAuBCHYgRz/X6oPk8xDsYFLjKx3rkZ9nh9HOtJ/cH/WOE2fmjhP5rLAQiGA3zHz/IMYjWAhEsI1WWfddKmOZ/IhHsDvNPlFGsPgduJH4kQnjrwG0PcIQ6gsrbEMOi8kl2MZmjHbG51yLYDuYaQLnPleHw9cEe4CrxvvMtGNqxZXPg1IvPC3P6zTvw70V6vqYPt2ssNcE2znYM8W7taKmBivWtwSbwcs7dQn2LeewDEms7xNsBpOK1gSbSbTlGdPbBFuACVaOsbxPsIWYaMawBcEWJFpjV5uXdSrxks/OCegjc0kEW5lwb0w8oR4i2IZmjlegAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMDlrP4AeYA30ylt+rIAAAAASUVORK5CYII=">
       <div>
         <h1>Robo Keychain Studio</h1>
         <p>ESP32-C3 Wireless OLED Hub &bull; 128&times;64</p>
       </div>
     </div>
-    <div class="status-badge">
-      <div id="statusDot" class="status-dot"></div>
-      <span id="statusText">Connecting...</span>
+    <div class="header-actions">
+      <button id="btnThemeToggle" class="theme-toggle-btn">&#9728; Light</button>
+      <div class="status-badge">
+        <div id="statusDot" class="status-dot"></div>
+        <span id="statusText">Connecting...</span>
+      </div>
     </div>
   </header>
 
@@ -469,8 +417,8 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
       <!-- File Upload Zone -->
       <label class="upload-box">
         <div class="upload-icon">&#128193;</div>
-        <strong>Select Video, Photo or GIF</strong>
-        <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">MP4, WebM, GIF, JPG, PNG &bull; Auto-scaled to 128&times;64</p>
+        <strong>Select Video, Photo, or GIF</strong>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">MP4, WebM, MOV, GIF, JPG, PNG &bull; Auto-scaled to 128&times;64</p>
         <input id="fileInput" type="file" accept="video/*,image/*">
       </label>
 
@@ -603,6 +551,15 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
         <div id="clockDateDisplay" class="clock-status-tag">Waiting for keychain...</div>
       </div>
 
+      <!-- 12-Hour vs 24-Hour Clock Toggle -->
+      <div class="control-group">
+        <label class="control-label">Clock Display Format</label>
+        <div class="clock-mode-group">
+          <button id="btnClock12" class="clock-mode-btn">12-Hour (AM/PM)</button>
+          <button id="btnClock24" class="clock-mode-btn active">24-Hour</button>
+        </div>
+      </div>
+
       <button id="btnSyncPhoneTime" class="btn btn-block">&#128241; Sync With Phone Time</button>
 
       <div class="control-group" style="margin-top:6px;">
@@ -611,7 +568,7 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
       </div>
 
       <button id="btnSetCustomTime" class="btn btn-alt btn-block">Set Custom Time</button>
-      <small style="color:var(--text-muted);font-size:12px;">DS3231 coin cell battery maintains exact time even when power is disconnected.</small>
+      <small style="color:var(--text-muted);font-size:12px;">DS3231 battery maintains time even when keychain is powered off.</small>
     </div>
 
     <!-- Card 6: Wi-Fi Security & Password Manager -->
@@ -623,7 +580,7 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
 
       <div class="control-group">
         <label class="control-label">Network Name (SSID)</label>
-        <input type="text" value="Robo-Keychain" readonly style="background:#1a202c;color:#a0aec0;cursor:not-allowed;">
+        <input type="text" value="Robo-Keychain" readonly style="cursor:not-allowed;opacity:0.8;">
       </div>
 
       <div class="control-group">
@@ -659,12 +616,11 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
 
   </div>
 
-  <!-- Hidden video & image processing tags -->
   <video id="v" controls playsinline muted style="display:none"></video>
   <img id="im" style="display:none" alt="">
 
   <footer>
-    Robo Keychain Studio &bull; Antigravity Robotics Labs &bull; MIT License
+    Robo Keychain Studio &bull; PanduTechLab &bull; MIT License
   </footer>
 </div>
 
@@ -680,6 +636,39 @@ let ws = null, src = null, timer = null, kind = null, lastKind = null;
 let rot = 0, tl = null, thi = null, curUrl = null, clk = null;
 let framesSent = 0, lastFpsCheck = performance.now(), currentFpsCount = 0;
 let canSendFrame = true, frameSafetyTimeout = null;
+let is24Hour = true;
+
+/* ---------- Theme Switcher ---------- */
+const btnThemeToggle = $('btnThemeToggle');
+function setTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('robo_theme', theme);
+  btnThemeToggle.innerHTML = theme === 'light' ? '&#9790; Dark' : '&#9728; Light';
+}
+btnThemeToggle.onclick = () => {
+  const current = document.documentElement.getAttribute('data-theme') || 'dark';
+  setTheme(current === 'dark' ? 'light' : 'dark');
+};
+const savedTheme = localStorage.getItem('robo_theme') || 'dark';
+setTheme(savedTheme);
+
+/* ---------- Draw Default Robot Logo on Simulated OLED ---------- */
+function drawDefaultLogoOnCanvas() {
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  const logo = $('headerLogo');
+  if (logo.complete && logo.naturalWidth > 0) {
+    const scale = Math.min((W - 32) / logo.naturalWidth, (H - 16) / logo.naturalHeight);
+    const dw = logo.naturalWidth * scale, dh = logo.naturalHeight * scale;
+    ctx.drawImage(logo, (W - dw) / 2, (H - dh) / 2 - 4, dw, dh);
+    ctx.fillStyle = '#00f2fe';
+    ctx.font = '8px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('KeyChain Ready', W / 2, H - 4);
+  }
+}
+$('headerLogo').onload = drawDefaultLogoOnCanvas;
+setTimeout(drawDefaultLogoOnCanvas, 200);
 
 const METHODS = {
   bayer: 'Ordered Dots', fs: 'Floyd-Steinberg', atk: 'Atkinson',
@@ -714,7 +703,7 @@ function connectWebSocket() {
     statusDot.className = 'status-dot online';
     statusText.textContent = 'Connected (192.168.4.1)';
     showAlert('Connected to Robo Keychain.', 'success');
-    sendWsText('G'); // Ask for current RTC clock
+    sendWsText('G'); // Ask for current RTC clock and 12/24 format
     canSendFrame = true;
   };
 
@@ -729,12 +718,13 @@ function connectWebSocket() {
     if (typeof e.data === 'string') {
       const msg = e.data;
       if (msg === 'R') {
-        // Flow Control ACK from ESP32: Ready for the next video/image frame!
         canSendFrame = true;
         clearTimeout(frameSafetyTimeout);
       } else if (msg === 'X') {
         stopStream();
         showAlert('Stopped from keychain touch sensor (3 taps).', 'info');
+      } else if (msg.startsWith('H:')) {
+        updateClockModeUI(msg === 'H:24');
       } else if (msg.startsWith('T:')) {
         handleClockMsg(msg.slice(2));
       } else if (msg === 'W:OK') {
@@ -763,6 +753,24 @@ function sendWsText(str) {
   return false;
 }
 
+/* ---------- 12-Hour vs 24-Hour Clock Toggle ---------- */
+function updateClockModeUI(mode24) {
+  is24Hour = mode24;
+  $('btnClock24').className = 'clock-mode-btn' + (is24Hour ? ' active' : '');
+  $('btnClock12').className = 'clock-mode-btn' + (!is24Hour ? ' active' : '');
+  renderClock();
+}
+$('btnClock12').onclick = () => {
+  updateClockModeUI(false);
+  sendWsText('H:12');
+  showAlert('OLED Clock set to 12-Hour format (AM/PM).', 'info');
+};
+$('btnClock24').onclick = () => {
+  updateClockModeUI(true);
+  sendWsText('H:24');
+  showAlert('OLED Clock set to 24-Hour format.', 'info');
+};
+
 /* ---------- RTC Clock Handlers ---------- */
 const pad = n => String(n).padStart(2, '0');
 function handleClockMsg(s) {
@@ -790,7 +798,14 @@ function handleClockMsg(s) {
 function renderClock() {
   if (!clk) return;
   const d = new Date(clk.base + performance.now() - clk.at);
-  const timeStr = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+  let h = d.getUTCHours();
+  let ampm = '';
+  if (!is24Hour) {
+    ampm = h >= 12 ? ' PM' : ' AM';
+    h = h % 12;
+    if (h === 0) h = 12;
+  }
+  const timeStr = `${pad(h)}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}${ampm}`;
   const dateStr = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} (UTC)`;
   $('clockDisplay').textContent = timeStr;
   $('clockDateDisplay').textContent = dateStr + (clk.unset ? ' - Battery/Power Unset' : '');
@@ -824,7 +839,7 @@ $('btnSetCustomTime').onclick = () => {
 };
 $('inputCustomTime').value = getLocalIsoString().replace(' ', 'T');
 
-/* ---------- Image Processing & Dithering Engine ---------- */
+/* ---------- Image & Video Processing Engine ---------- */
 function drawSource(el) {
   const sw = el.videoWidth || el.naturalWidth, sh = el.videoHeight || el.naturalHeight;
   if (!sw || !sh) return false;
@@ -900,7 +915,7 @@ function applySharpen(g) {
       const i = y * W + x, cc = g[i];
       const u = g[y > 0 ? i - W : i], d = g[y < H - 1 ? i + W : i];
       const l = g[x > 0 ? i - 1 : i], r = g[x < W - 1 ? i + 1 : i];
-      const t = cc + 1.2 * (cc - (u + d + l + r) / 4);
+      const t = cc + 1.2 * (cc - (u + d + l + r) / 4.0);
       o[i] = t < 0 ? 0 : t > 255 ? 255 : t;
     }
   }
@@ -1045,7 +1060,7 @@ function processFrame() {
       p[k + 1] = on ? 242 : 0; // Green
       p[k + 2] = on ? 254 : 0; // Blue (Cyan OLED glow)
       p[k + 3] = 255;
-      if (on) out[(y >> 3) * W + x] |= (1 << (y & 7)); // SSD1306/SH1106 8-page format
+      if (on) out[(y >> 3) * W + x] |= (1 << (y & 7));
     }
   }
   ctx.putImageData(imgData, 0, 0);
@@ -1069,12 +1084,10 @@ function sendNextFrame() {
   currentFpsCount++;
   $('frameStats').textContent = framesSent + ' frames';
 
-  // Safety token fallback (if Wi-Fi dropped ACK packet)
   clearTimeout(frameSafetyTimeout);
   frameSafetyTimeout = setTimeout(() => { canSendFrame = true; }, 250);
 }
 
-// FPS Monitor
 setInterval(() => {
   const now = performance.now();
   const elapsed = (now - lastFpsCheck) / 1000;
@@ -1130,6 +1143,7 @@ v.onended = () => {
   $('streamBadge').textContent = 'Video Ended';
   $('streamBadge').style.color = 'var(--text-muted)';
   showAlert('Video playback completed. Replay or choose a new file.', 'success');
+  drawDefaultLogoOnCanvas();
 };
 
 v.onloadeddata = startVideo;
@@ -1174,6 +1188,7 @@ $('btnStop').onclick = () => {
     kind = null;
     $('streamBadge').textContent = 'Stopped';
     showAlert('Video playback stopped.', 'info');
+    drawDefaultLogoOnCanvas();
   }
 };
 
@@ -1301,7 +1316,6 @@ $('btnChangePassword').onclick = () => {
   }
 
   showAlert('Verifying old password and updating...', 'info');
-  // Protocol: "W:<old>|<new>"
   if (!sendWsText('W:' + oldP + '|' + newP)) {
     showAlert('Failed to send: Not connected to keychain.', 'danger');
   }

@@ -14,27 +14,40 @@ class DashboardScreen extends StatelessWidget {
     final keychain = context.watch<KeychainService>();
     final isConnected = keychain.status == ConnectionStatus.connected;
     final isConnecting = keychain.status == ConnectionStatus.connecting;
+    final isDark = keychain.isDarkMode;
+
+    final cardBg = isDark ? const Color(0xFF151B23) : Colors.white;
+    final borderColor = isDark ? const Color(0xFF2B3340) : const Color(0xFFD0D7DE);
+    final textMuted = isDark ? const Color(0xFF8B949E) : const Color(0xFF656D76);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0C1017),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF151B23),
-        elevation: 0,
         title: Row(
           children: [
-            const Text('🤖 ', style: TextStyle(fontSize: 22)),
+            Image.asset(
+              'assets/robot_logo.png',
+              width: 32,
+              height: 24,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const Text('🤖 '),
+            ),
+            const SizedBox(width: 8),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Robo Keychain Hub',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : const Color(0xFF1F2328),
+                  ),
                 ),
                 Text(
                   isConnected ? 'ESP32-C3 Online (192.168.4.1)' : 'Offline - Join Keychain Wi-Fi',
                   style: TextStyle(
-                    fontSize: 11,
-                    color: isConnected ? const Color(0xFF3FB950) : const Color(0xFF8B949E),
+                    fontSize: 10,
+                    color: isConnected ? const Color(0xFF3FB950) : textMuted,
                   ),
                 ),
               ],
@@ -42,11 +55,21 @@ class DashboardScreen extends StatelessWidget {
           ],
         ),
         actions: [
+          // Theme Toggle Button
+          IconButton(
+            tooltip: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+            icon: Icon(
+              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              color: isDark ? const Color(0xFF00F2FE) : const Color(0xFF0969DA),
+            ),
+            onPressed: () => keychain.toggleTheme(),
+          ),
+          // Connection Toggle
           IconButton(
             tooltip: isConnected ? 'Disconnect' : 'Connect',
             icon: Icon(
               isConnected ? Icons.wifi : Icons.wifi_off,
-              color: isConnected ? const Color(0xFF00F2FE) : Colors.grey,
+              color: isConnected ? const Color(0xFF3FB950) : textMuted,
             ),
             onPressed: () {
               if (isConnected) {
@@ -64,22 +87,47 @@ class DashboardScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Status Banner Card
-            _buildConnectionCard(context, keychain, isConnected, isConnecting),
+            _buildConnectionCard(context, keychain, isConnected, isConnecting, cardBg, borderColor, textMuted),
             const SizedBox(height: 16),
 
-            // OLED Simulated Hardware Display
-            _buildOledHardwareFrame(context, keychain),
+            // OLED Simulated Hardware Display (Featuring new Robot Logo)
+            _buildOledHardwareFrame(context, keychain, isDark),
             const SizedBox(height: 20),
 
-            // Navigation Grid
-            const Text(
-              'CONTROLS & APPS',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.1,
-                color: Color(0xFF8B949E),
-              ),
+            // Navigation Grid Header
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'CONTROLS & APPS',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.1,
+                    color: textMuted,
+                  ),
+                ),
+                InkWell(
+                  onTap: () => keychain.setClockFormat(!keychain.is24Hour),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF21262D) : const Color(0xFFEAEEF2),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: borderColor),
+                    ),
+                    child: Text(
+                      keychain.is24Hour ? '24-Hour Format' : '12-Hour (AM/PM)',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? const Color(0xFF00F2FE) : const Color(0xFF0969DA),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 10),
 
@@ -94,9 +142,11 @@ class DashboardScreen extends StatelessWidget {
                 _buildActionTile(
                   context,
                   title: 'Media Studio',
-                  subtitle: 'Photos, GIFs & Dither',
-                  icon: Icons.photo_library_outlined,
+                  subtitle: 'Video, Photos & GIFs',
+                  icon: Icons.movie_creation_outlined,
                   color: const Color(0xFF00F2FE),
+                  cardBg: cardBg,
+                  borderColor: borderColor,
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const MediaScreen()),
@@ -108,6 +158,8 @@ class DashboardScreen extends StatelessWidget {
                   subtitle: 'Real-time Typography',
                   icon: Icons.text_fields_outlined,
                   color: const Color(0xFF4FACFE),
+                  cardBg: cardBg,
+                  borderColor: borderColor,
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const TextScreen()),
@@ -116,9 +168,11 @@ class DashboardScreen extends StatelessWidget {
                 _buildActionTile(
                   context,
                   title: 'RTC Clock',
-                  subtitle: 'DS3231 Sync & Time',
+                  subtitle: keychain.is24Hour ? '24H Format' : '12H (AM/PM)',
                   icon: Icons.access_time_outlined,
                   color: const Color(0xFF56D364),
+                  cardBg: cardBg,
+                  borderColor: borderColor,
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const ClockScreen()),
@@ -127,9 +181,11 @@ class DashboardScreen extends StatelessWidget {
                 _buildActionTile(
                   context,
                   title: 'Wi-Fi Password',
-                  subtitle: 'Verified Password Change',
+                  subtitle: 'Verified Change',
                   icon: Icons.lock_outline,
                   color: const Color(0xFFF0883E),
+                  cardBg: cardBg,
+                  borderColor: borderColor,
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const WifiScreen()),
@@ -148,13 +204,23 @@ class DashboardScreen extends StatelessWidget {
     KeychainService keychain,
     bool isConnected,
     bool isConnecting,
+    Color cardBg,
+    Color borderColor,
+    Color textMuted,
   ) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF151B23),
+        color: cardBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF2B3340)),
+        border: Border.all(color: borderColor),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -181,13 +247,13 @@ class DashboardScreen extends StatelessWidget {
                   isConnected
                       ? 'Connected to Keychain'
                       : (isConnecting ? 'Connecting...' : 'Disconnected'),
-                  style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 14),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                 ),
                 Text(
                   isConnected
                       ? 'IP: 192.168.4.1 • Port 81'
                       : 'Connect your phone to "Robo-Keychain" Wi-Fi',
-                  style: const TextStyle(color: Color(0xFF8B949E), fontSize: 12),
+                  style: TextStyle(color: textMuted, fontSize: 12),
                 ),
               ],
             ),
@@ -218,7 +284,7 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildOledHardwareFrame(BuildContext context, KeychainService keychain) {
+  Widget _buildOledHardwareFrame(BuildContext context, KeychainService keychain, bool isDark) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -263,10 +329,10 @@ class DashboardScreen extends StatelessWidget {
           ),
           const SizedBox(height: 10),
 
-          // Glass Bezel
+          // Glass Bezel with New Robot Logo
           Container(
             width: double.infinity,
-            height: 120,
+            height: 130,
             decoration: BoxDecoration(
               color: Colors.black,
               borderRadius: BorderRadius.circular(10),
@@ -279,8 +345,14 @@ class DashboardScreen extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('🤖', style: TextStyle(fontSize: 32)),
-                  const SizedBox(height: 4),
+                  Image.asset(
+                    'assets/robot_logo.png',
+                    width: 70,
+                    height: 52,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const Text('🤖', style: TextStyle(fontSize: 32)),
+                  ),
+                  const SizedBox(height: 6),
                   Text(
                     keychain.status == ConnectionStatus.connected
                         ? 'KeyChain Ready'
@@ -311,7 +383,7 @@ class DashboardScreen extends StatelessWidget {
                 style: const TextStyle(color: Color(0xFF00F2FE), fontSize: 11, fontFamily: 'monospace'),
               ),
               Text(
-                keychain.rtcPresent ? 'RTC: OK' : 'RTC: --',
+                keychain.is24Hour ? 'Clock: 24H' : 'Clock: 12H',
                 style: const TextStyle(color: Color(0xFF8B949E), fontSize: 11, fontFamily: 'monospace'),
               ),
             ],
@@ -327,6 +399,8 @@ class DashboardScreen extends StatelessWidget {
     required String subtitle,
     required IconData icon,
     required Color color,
+    required Color cardBg,
+    required Color borderColor,
     required VoidCallback onTap,
   }) {
     return InkWell(
@@ -335,9 +409,16 @@ class DashboardScreen extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFF151B23),
+          color: cardBg,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF2B3340)),
+          border: Border.all(color: borderColor),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,12 +437,12 @@ class DashboardScreen extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF8B949E)),
+                  style: const TextStyle(fontSize: 11, color: Colors.grey),
                 ),
               ],
             ),

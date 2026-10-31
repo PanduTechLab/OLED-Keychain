@@ -76,12 +76,20 @@ class _TextScreenState extends State<TextScreen> {
     final wrappedLines = _layoutText(cleaned, spec.cols, spec.rows);
     final keychain = context.watch<KeychainService>();
     final isConnected = keychain.status == ConnectionStatus.connected;
+    final isDark = keychain.isDarkMode;
+
+    final bg = isDark ? const Color(0xFF0C1017) : const Color(0xFFF6F8FA);
+    final cardBg = isDark ? const Color(0xFF151B23) : Colors.white;
+    final borderColor = isDark ? const Color(0xFF2B3340) : const Color(0xFFD0D7DE);
+    final textMuted = isDark ? const Color(0xFF8B949E) : const Color(0xFF656D76);
+    final textPrimary = isDark ? Colors.white : const Color(0xFF1F2328);
+    final accentColor = isDark ? const Color(0xFF00F2FE) : const Color(0xFF0969DA);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0C1017),
+      backgroundColor: bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF151B23),
-        title: const Text('Live OLED Text', style: TextStyle(color: Colors.white, fontSize: 16)),
+        backgroundColor: cardBg,
+        title: Text('Live OLED Text', style: TextStyle(color: textPrimary, fontSize: 16, fontWeight: FontWeight.bold)),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -92,16 +100,16 @@ class _TextScreenState extends State<TextScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFF151B23),
+                color: cardBg,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFF2B3340)),
+                border: Border.all(color: borderColor),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'FONT SIZE SELECTION',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF8B949E)),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textMuted),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -113,10 +121,10 @@ class _TextScreenState extends State<TextScreen> {
                           child: ChoiceChip(
                             label: Text(_specs[sz]!.name.split(' ')[0]),
                             selected: isSelected,
-                            selectedColor: const Color(0xFF00F2FE),
-                            backgroundColor: const Color(0xFF21262D),
+                            selectedColor: accentColor,
+                            backgroundColor: isDark ? const Color(0xFF21262D) : const Color(0xFFEAEEF2),
                             labelStyle: TextStyle(
-                              color: isSelected ? Colors.black : Colors.white,
+                              color: isSelected ? Colors.black : textPrimary,
                               fontWeight: FontWeight.bold,
                               fontSize: 12,
                             ),
@@ -138,26 +146,30 @@ class _TextScreenState extends State<TextScreen> {
               controller: _ctrl,
               maxLines: 4,
               maxLength: spec.maxChars,
-              style: const TextStyle(color: Colors.white, fontSize: 15),
+              style: TextStyle(color: textPrimary, fontSize: 15),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: const Color(0xFF151B23),
+                fillColor: cardBg,
                 hintText: 'Type your message to display on the OLED keychain...',
-                hintStyle: const TextStyle(color: Color(0xFF8B949E), fontSize: 13),
+                hintStyle: TextStyle(color: textMuted, fontSize: 13),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFF2B3340)),
+                  borderSide: BorderSide(color: borderColor),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: borderColor),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFF00F2FE)),
+                  borderSide: BorderSide(color: accentColor),
                 ),
               ),
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 12),
 
-            // OLED Pixel Simulation Box
+            // OLED Pixel Simulation Box (always dark screen to simulate real OLED hardware)
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -235,8 +247,9 @@ class _TextScreenState extends State<TextScreen> {
                 const SizedBox(width: 10),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF21262D),
-                    foregroundColor: Colors.white,
+                    backgroundColor: cardBg,
+                    foregroundColor: textPrimary,
+                    side: BorderSide(color: borderColor),
                     padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),

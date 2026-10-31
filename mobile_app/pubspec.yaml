@@ -1,7 +1,7 @@
 name: robo_keychain_app
 description: "Cross-platform mobile control hub for ESP32-C3 OLED Robot Keychain."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+2
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -23,3 +23,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/robot_logo.png
+    - assets/app_icon.png

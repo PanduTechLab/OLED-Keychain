@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:intl/intl.dart';
 
@@ -26,6 +26,26 @@ class KeychainService extends ChangeNotifier {
   ConnectionStatus _status = ConnectionStatus.disconnected;
   ConnectionStatus get status => _status;
 
+  // Theme Mode (Dark by default, togglable to Light)
+  ThemeMode _themeMode = ThemeMode.dark;
+  ThemeMode get themeMode => _themeMode;
+  bool get isDarkMode => _themeMode == ThemeMode.dark;
+
+  void toggleTheme() {
+    _themeMode = _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    notifyListeners();
+  }
+
+  // 12-Hour vs 24-Hour Clock Format
+  bool _is24Hour = true;
+  bool get is24Hour => _is24Hour;
+
+  void setClockFormat(bool is24) {
+    _is24Hour = is24;
+    sendText(is24 ? 'H:24' : 'H:12');
+    notifyListeners();
+  }
+
   WebSocketChannel? _channel;
   StreamSubscription? _sub;
   Timer? _pingTimer;
@@ -43,7 +63,7 @@ class KeychainService extends ChangeNotifier {
   bool _rtcUnset = false;
   bool get rtcUnset => _rtcUnset;
 
-  // Password change result callback / status
+  // Password change result status
   PasswordChangeStatus _passwordStatus = PasswordChangeStatus.idle;
   PasswordChangeStatus get passwordStatus => _passwordStatus;
   String _passwordMessage = '';
@@ -103,10 +123,9 @@ class KeychainService extends ChangeNotifier {
         },
       );
 
-      // Request DS3231 RTC Clock
+      // Request DS3231 RTC Clock & 12/24 state
       sendText('G');
 
-      // Periodic ping/time poll every 15s
       _pingTimer?.cancel();
       _pingTimer = Timer.periodic(const Duration(seconds: 15), (_) {
         if (_status == ConnectionStatus.connected) {
@@ -141,12 +160,18 @@ class KeychainService extends ChangeNotifier {
   void _onMessageReceived(dynamic data) {
     if (data is String) {
       if (data == 'R') {
-        // Flow Control: ESP32 has rendered frame to OLED and is READY!
+        // Flow Control: ESP32 has displayed frame on OLED and is READY
         _canSendFrame = true;
         _frameSafetyTimeout?.cancel();
       } else if (data == 'X') {
         // Stopped from touch sensor (3 taps)
         _videoStreamTimer?.cancel();
+        notifyListeners();
+      } else if (data == 'H:12') {
+        _is24Hour = false;
+        notifyListeners();
+      } else if (data == 'H:24') {
+        _is24Hour = true;
         notifyListeners();
       } else if (data.startsWith('T:')) {
         _handleClockMessage(data.substring(2));
@@ -181,7 +206,22 @@ class KeychainService extends ChangeNotifier {
     final parts = payload.split(' ');
     if (parts.length >= 3) {
       _rtcUnset = parts[0] == 'UNSET';
-      _rtcTime = '${parts[1]} ${parts[2]}';
+      final datePart = parts[1];
+      final timePart = parts[2];
+      
+      if (!_is24Hour && timePart.contains(':')) {
+        final tParts = timePart.split(':');
+        int hour = int.tryParse(tParts[0]) ?? 0;
+        final minute = tParts.length > 1 ? tParts[1] : '00';
+        final second = tParts.length > 2 ? tParts[2] : '00';
+        final ampm = hour >= 12 ? 'PM' : 'AM';
+        hour = hour % 12;
+        if (hour == 0) hour = 12;
+        final hStr = hour.toString().padLeft(2, '0');
+        _rtcTime = '$datePart $hStr:$minute:$second $ampm';
+      } else {
+        _rtcTime = '$datePart $timePart';
+      }
     } else {
       _rtcTime = payload;
     }
@@ -201,7 +241,7 @@ class KeychainService extends ChangeNotifier {
       return false;
     }
     if (!_canSendFrame) {
-      return false; // Flow control throttling
+      return false;
     }
 
     _canSendFrame = false;
@@ -209,7 +249,6 @@ class KeychainService extends ChangeNotifier {
     _framesSent++;
     _fpsCounter++;
 
-    // Safety timeout in case ACK 'R' gets lost over Wi-Fi
     _frameSafetyTimeout?.cancel();
     _frameSafetyTimeout = Timer(const Duration(milliseconds: 250), () {
       _canSendFrame = true;
@@ -218,14 +257,12 @@ class KeychainService extends ChangeNotifier {
     return true;
   }
 
-  /// Sends a single static image to the OLED
   void sendStaticImage(Uint8List oled1024Bytes) {
     sendText('I');
     _canSendFrame = true;
     sendFrame(oled1024Bytes);
   }
 
-  /// Starts streaming a sequence of frames (e.g. animated GIF or video)
   void startFrameStream(List<Uint8List> frames, int fps) {
     _videoStreamTimer?.cancel();
     sendText('V');
@@ -255,7 +292,6 @@ class KeychainService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Syncs current smartphone local time to the DS3231 RTC
   void syncPhoneTime() {
     final now = DateTime.now();
     final fmt = DateFormat('yyyy-MM-dd HH:mm:ss');
@@ -269,14 +305,11 @@ class KeychainService extends ChangeNotifier {
     sendText('T$stamp');
   }
 
-  /// Sends live text to the OLED screen
   void sendLiveText(int fontLevel, String text) {
-    // Protocol: "M<1|2|3><text>"
     final clean = text.replaceAll('\r', '');
     sendText('M$fontLevel$clean');
   }
 
-  /// Changes the Wi-Fi password with verification of old password
   void changePassword({
     required String oldPassword,
     required String newPassword,
@@ -284,8 +317,6 @@ class KeychainService extends ChangeNotifier {
     _passwordStatus = PasswordChangeStatus.sending;
     _passwordMessage = 'Verifying and updating password...';
     notifyListeners();
-
-    // Protocol: "W:<old>|<new>"
     sendText('W:$oldPassword|$newPassword');
   }
 

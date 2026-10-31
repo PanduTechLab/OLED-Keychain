@@ -28,17 +28,30 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: 🚀 Generate Complete Android Scaffolding
+      - name: 🚀 Generate Complete Android Scaffolding & Custom Assets
         run: |
           cd mobile_app
           # Generate complete official Android project scaffolding with matching Gradle wrapper
           flutter create . --platforms=android --org=com.pandutechlab --project-name=robo_keychain_app
           
-          # Inject network permissions into AndroidManifest.xml
+          # Inject network and storage permissions into AndroidManifest.xml
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if [ -f "$MANIFEST" ]; then
-            sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>' "$MANIFEST"
+            sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>' "$MANIFEST"
             sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
+          fi
+
+          # Replace launcher icons with custom robot logo icons
+          if [ -d "android_icons" ]; then
+            echo "Copying custom robot launcher icons..."
+            cp -r android_icons/* android/app/src/main/res/
+          fi
+
+          # Install custom MainActivity.kt with Video decoding MethodChannel
+          if [ -f "android_custom/MainActivity.kt" ]; then
+            echo "Installing custom MainActivity.kt with Video MethodChannel..."
+            mkdir -p android/app/src/main/kotlin/com/pandutechlab/robo_keychain_app
+            cp android_custom/MainActivity.kt android/app/src/main/kotlin/com/pandutechlab/robo_keychain_app/MainActivity.kt
           fi
 
           flutter pub get

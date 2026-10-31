@@ -26,7 +26,7 @@ class _WifiScreenState extends State<WifiScreen> {
     super.dispose();
   }
 
-  void _submitChange() {
+  void _submitChange(Color cardBg, Color textPrimary, Color textMuted) {
     final oldPass = _oldPassCtrl.text.trim();
     final newPass = _newPassCtrl.text.trim();
     final confirmPass = _confirmPassCtrl.text.trim();
@@ -47,11 +47,11 @@ class _WifiScreenState extends State<WifiScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF151B23),
-        title: const Text('Change Wi-Fi Password?', style: TextStyle(color: Colors.white)),
-        content: const Text(
+        backgroundColor: cardBg,
+        title: Text('Change Wi-Fi Password?', style: TextStyle(color: textPrimary)),
+        content: Text(
           'The keychain Wi-Fi network will restart immediately. You will need to join "Robo-Keychain" again with your NEW password.',
-          style: TextStyle(color: Color(0xFF8B949E)),
+          style: TextStyle(color: textMuted),
         ),
         actions: [
           TextButton(
@@ -87,6 +87,14 @@ class _WifiScreenState extends State<WifiScreen> {
   Widget build(BuildContext context) {
     final keychain = context.watch<KeychainService>();
     final isConnected = keychain.status == ConnectionStatus.connected;
+    final isDark = keychain.isDarkMode;
+
+    final bg = isDark ? const Color(0xFF0C1017) : const Color(0xFFF6F8FA);
+    final cardBg = isDark ? const Color(0xFF151B23) : Colors.white;
+    final borderColor = isDark ? const Color(0xFF2B3340) : const Color(0xFFD0D7DE);
+    final textMuted = isDark ? const Color(0xFF8B949E) : const Color(0xFF656D76);
+    final textPrimary = isDark ? Colors.white : const Color(0xFF1F2328);
+    final accentColor = isDark ? const Color(0xFF00F2FE) : const Color(0xFF0969DA);
 
     // React to status changes
     if (keychain.passwordStatus == PasswordChangeStatus.success) {
@@ -107,10 +115,10 @@ class _WifiScreenState extends State<WifiScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0C1017),
+      backgroundColor: bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF151B23),
-        title: const Text('Wi-Fi Security & Password', style: TextStyle(color: Colors.white, fontSize: 16)),
+        backgroundColor: cardBg,
+        title: Text('Wi-Fi Security & Password', style: TextStyle(color: textPrimary, fontSize: 16, fontWeight: FontWeight.bold)),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -121,30 +129,30 @@ class _WifiScreenState extends State<WifiScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFF151B23),
+                color: cardBg,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFF2B3340)),
+                border: Border.all(color: borderColor),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.wifi_lock, color: Color(0xFF00F2FE), size: 28),
+                  Icon(Icons.wifi_lock, color: accentColor, size: 28),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Keychain Access Point', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                        Text('SSID: Robo-Keychain (WPA2-PSK)', style: TextStyle(color: Color(0xFF8B949E), fontSize: 12)),
+                        Text('Keychain Access Point', style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold)),
+                        Text('SSID: Robo-Keychain (WPA2-PSK)', style: TextStyle(color: textMuted, fontSize: 12)),
                       ],
                     ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0x3300F2FE),
+                      color: accentColor.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Text('2.4 GHz', style: TextStyle(color: Color(0xFF00F2FE), fontSize: 11, fontWeight: FontWeight.bold)),
+                    child: Text('2.4 GHz', style: TextStyle(color: accentColor, fontSize: 11, fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
@@ -155,16 +163,16 @@ class _WifiScreenState extends State<WifiScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFF151B23),
+                color: cardBg,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFF2B3340)),
+                border: Border.all(color: borderColor),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'TWO-FACTOR PASSWORD VERIFICATION',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF8B949E)),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textMuted),
                   ),
                   const SizedBox(height: 14),
 
@@ -172,13 +180,17 @@ class _WifiScreenState extends State<WifiScreen> {
                   TextField(
                     controller: _oldPassCtrl,
                     obscureText: _obscureOld,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: textPrimary),
                     decoration: InputDecoration(
                       labelText: 'Current / Old Password',
-                      labelStyle: const TextStyle(color: Color(0xFF8B949E), fontSize: 13),
-                      border: const OutlineInputBorder(),
+                      labelStyle: TextStyle(color: textMuted, fontSize: 13),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(color: borderColor),
+                      ),
                       suffixIcon: IconButton(
-                        icon: Icon(_obscureOld ? Icons.visibility : Icons.visibility_off, color: Colors.grey),
+                        icon: Icon(_obscureOld ? Icons.visibility : Icons.visibility_off, color: textMuted),
                         onPressed: () => setState(() => _obscureOld = !_obscureOld),
                       ),
                     ),
@@ -190,13 +202,17 @@ class _WifiScreenState extends State<WifiScreen> {
                     controller: _newPassCtrl,
                     obscureText: _obscureNew,
                     maxLength: 63,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: textPrimary),
                     decoration: InputDecoration(
                       labelText: 'New Password (8-63 characters)',
-                      labelStyle: const TextStyle(color: Color(0xFF8B949E), fontSize: 13),
-                      border: const OutlineInputBorder(),
+                      labelStyle: TextStyle(color: textMuted, fontSize: 13),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(color: borderColor),
+                      ),
                       suffixIcon: IconButton(
-                        icon: Icon(_obscureNew ? Icons.visibility : Icons.visibility_off, color: Colors.grey),
+                        icon: Icon(_obscureNew ? Icons.visibility : Icons.visibility_off, color: textMuted),
                         onPressed: () => setState(() => _obscureNew = !_obscureNew),
                       ),
                     ),
@@ -208,13 +224,17 @@ class _WifiScreenState extends State<WifiScreen> {
                     controller: _confirmPassCtrl,
                     obscureText: _obscureConfirm,
                     maxLength: 63,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: textPrimary),
                     decoration: InputDecoration(
                       labelText: 'Confirm New Password',
-                      labelStyle: const TextStyle(color: Color(0xFF8B949E), fontSize: 13),
-                      border: const OutlineInputBorder(),
+                      labelStyle: TextStyle(color: textMuted, fontSize: 13),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(color: borderColor),
+                      ),
                       suffixIcon: IconButton(
-                        icon: Icon(_obscureConfirm ? Icons.visibility : Icons.visibility_off, color: Colors.grey),
+                        icon: Icon(_obscureConfirm ? Icons.visibility : Icons.visibility_off, color: textMuted),
                         onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
                       ),
                     ),
@@ -236,7 +256,7 @@ class _WifiScreenState extends State<WifiScreen> {
                         style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                       ),
                     ),
-                    onPressed: isConnected ? _submitChange : null,
+                    onPressed: isConnected ? () => _submitChange(cardBg, textPrimary, textMuted) : null,
                   ),
                 ],
               ),
@@ -247,19 +267,19 @@ class _WifiScreenState extends State<WifiScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFF1E2837),
+                color: isDark ? const Color(0xFF1E2837) : const Color(0xFFDEF5FF),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFF2E4057)),
+                border: Border.all(color: isDark ? const Color(0xFF2E4057) : const Color(0xFFB6E3FF)),
               ),
-              child: const Row(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline, color: Color(0xFF00F2FE), size: 20),
-                  SizedBox(width: 10),
+                  Icon(Icons.info_outline, color: accentColor, size: 20),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       'Forgot password? Hold the touch sensor while powering on for 3 seconds to restore default password (12345678).',
-                      style: TextStyle(color: Color(0xFFE2E8F0), fontSize: 12),
+                      style: TextStyle(color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF054A78), fontSize: 12),
                     ),
                   ),
                 ],

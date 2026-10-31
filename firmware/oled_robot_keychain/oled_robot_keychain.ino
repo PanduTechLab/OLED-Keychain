@@ -121,7 +121,7 @@ static void drawTimeScreen() {
 
   int h = dt.hour;
   const char* ampm = "";
-  if (!TIME_24H) { ampm = (h >= 12) ? "PM" : "AM"; h = h % 12; if (h == 0) h = 12; }
+  if (!net.isTime24H()) { ampm = (h >= 12) ? "PM" : "AM"; h = h % 12; if (h == 0) h = 12; }
   char hh[4], mm[4], ss[4], date[24];
   snprintf(hh, sizeof(hh), "%02d", h);
   snprintf(mm, sizeof(mm), "%02d", dt.minute);
@@ -255,6 +255,7 @@ static bool setTimeFromText(const char* text, const char* source) {   // true if
 static void sendTimeTo(uint8_t num) {
   DateTime dt;
   char out[48], buf[24];
+  net.sendText(num, net.isTime24H() ? "H:24" : "H:12");
   if (!rtc.present() || !rtc.read(dt)) { net.sendText(num, "T:NORTC"); return; }
   RtcClock::format(dt, buf, sizeof(buf));
   snprintf(out, sizeof(out), "T:%s %s", rtc.lostPower() ? "UNSET" : "OK", buf);
@@ -329,6 +330,17 @@ static void onText(uint8_t num, const char* t) {
     case 'I': if (t[1] == 0) { wifiOffPending = false; mode = Mode::IMAGE; } break;
     case 'E': if (t[1] == 0 && mode == Mode::VIDEO) exitToEyes(millis(), true, false); break;
     case 'G': sendTimeTo(num); break;                                   // page asks for the time
+    case 'H':                                                           // toggle 12-hour (H:12) vs 24-hour (H:24) format
+      if (t[1] == ':' && t[2] == '1' && t[3] == '2') {
+        net.setTime24H(false);
+        net.broadcast("H:12");
+        Serial.println("OLED clock format: 12-Hour (AM/PM)");
+      } else if (t[1] == ':' && t[2] == '2' && t[3] == '4') {
+        net.setTime24H(true);
+        net.broadcast("H:24");
+        Serial.println("OLED clock format: 24-Hour");
+      }
+      break;
     case 'T':                                                           // page sets the time
       if (setTimeFromText(t + 1, "web page")) sendTimeTo(num);
       else net.sendText(num, rtc.present() ? "T:FAIL" : "T:NORTC");

@@ -33,7 +33,7 @@ class StreamServer {
   void init(FrameCb f, TextCb t, VoidCb gone) {
     onFrame_ = f; onText_ = t; onGone_ = gone;
     prefs.begin("keychain", false);
-    loadPassword();
+    loadSettings();
     WiFi.onEvent(wifiEventLog);
 
     // the real page
@@ -121,6 +121,13 @@ class StreamServer {
   // ---- Wi-Fi password (kept in flash, survives power-off) ----
   const char* password() const { return pass_; }
 
+  // ---- 12-Hour vs 24-Hour Clock Mode ----
+  bool isTime24H() const { return time24h_; }
+  void setTime24H(bool is24) {
+    time24h_ = is24;
+    prefs.putBool("time24h", is24);
+  }
+
   enum class PassResult : uint8_t {
     OK = 0,
     WRONG_OLD = 1,
@@ -170,6 +177,12 @@ class StreamServer {
   bool up = false;
   int16_t streamer = -1;       // which client is currently uploading
   char pass_[PASS_MAX_LEN + 1] = {0};
+  bool time24h_ = true;
+
+  void loadSettings() {
+    loadPassword();
+    time24h_ = prefs.getBool("time24h", TIME_24H);
+  }
 
   void loadPassword() {
     String p = prefs.getString("appass", "");
