@@ -5,9 +5,10 @@ on:
     branches:
       - main
       - master
-    paths:
-      - 'mobile_app/**'
-      - '.github/workflows/build-apk.yml'
+  pull_request:
+    branches:
+      - main
+      - master
   workflow_dispatch: # Allows manual trigger from GitHub Actions tab anytime!
 
 jobs:
