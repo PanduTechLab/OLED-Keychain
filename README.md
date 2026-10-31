@@ -237,13 +237,6 @@ robo-keychain/
 - Typed text supports plain English letters, numbers and symbols (accents are simplified).
 - The Wi-Fi password is sent over the local keychain Wi-Fi, which is encrypted with WPA2.
 
-## 🙏 Credits
-
-- [U8g2](https://github.com/olikraus/u8g2) by Oliver Kraus – display driver
-- [arduinoWebSockets](https://github.com/Links2004/arduinoWebSockets) by Markus Sattler – WebSocket server
-- [arduino-esp32](https://github.com/espressif/arduino-esp32) by Espressif – ESP32 core
-
-These libraries keep their own licenses.
 
 ## 📜 License
 
@@ -251,10 +244,5 @@ This project is released under the **MIT License** – see the [LICENSE](LICENSE
 
 ## 📣 Follow the project
 
-<p align="center">
-  <a href="https://www.youtube.com/@YOUR_CHANNEL"><img alt="YouTube" src="https://img.shields.io/badge/YouTube-Subscribe-red?style=for-the-badge&logo=youtube&logoColor=white"></a>
-  &nbsp;
-  <a href="https://www.instagram.com/YOUR_USERNAME/"><img alt="Instagram" src="https://img.shields.io/badge/Instagram-Follow-E4405F?style=for-the-badge&logo=instagram&logoColor=white"></a>
-</p>
 
 <p align="center">If you like this project, give it a ⭐ on GitHub and share your build!</p>
