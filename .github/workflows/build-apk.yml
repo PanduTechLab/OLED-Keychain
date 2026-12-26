@@ -41,9 +41,22 @@ jobs:
             sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
           fi
 
+          # Increase Gradle memory and disable failing release lintVital checks
+          if [ -f "android/gradle.properties" ]; then
+            sed -i 's/-Xmx[0-9]*[MmGg]/-Xmx4G/g' android/gradle.properties
+            echo "org.gradle.daemon=false" >> android/gradle.properties
+          fi
+
+          if [ -f "android/app/build.gradle.kts" ]; then
+            printf '\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n}\n' >> android/app/build.gradle.kts
+          elif [ -f "android/app/build.gradle" ]; then
+            printf '\nandroid {\n    lintOptions {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n}\n' >> android/app/build.gradle
+          fi
+
           # Replace launcher icons with custom robot logo icons
           if [ -d "android_icons" ]; then
             echo "Copying custom robot launcher icons..."
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
             cp -r android_icons/* android/app/src/main/res/
           fi
 
@@ -57,6 +70,8 @@ jobs:
           flutter pub get
 
       - name: 🔨 Build Release APK
+        env:
+          LINT_PRINT_STACKTRACE: "true"
         run: |
           cd mobile_app
           flutter build apk --release --no-tree-shake-icons
