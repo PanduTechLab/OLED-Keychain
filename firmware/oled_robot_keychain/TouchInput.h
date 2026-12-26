@@ -35,6 +35,8 @@ class TouchInput {
     if (stable && !holdFired && (now - pressStart) > TAP_MAX_PRESS_MS) {
       holdFired = true;                                   // long press = continuous touch
       hold_ = true;
+      doublePending = false;
+      tapCount = 0;
     }
 
     // two taps and no third one within the tap gap -> it was a double-tap
@@ -76,6 +78,7 @@ class TouchInput {
     doublePending = (tapCount == 2);                      // wait: a 3rd tap would make it a triple
     if (tapCount == 3 && (taps[2] - taps[0]) <= TRIPLE_WINDOW_MS) {
       triple_ = true;
+      doublePending = false;
       tapCount = 0;
       lockoutActive = true;
       lockoutUntil = t + TRIPLE_LOCKOUT_MS;

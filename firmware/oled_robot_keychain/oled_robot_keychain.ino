@@ -1,28 +1,19 @@
 // =====================================================================
-//  ESP32-C3 Robo Keychain
+//  ESP32-C3 Robo Keychain - Version 2
 //
-//  TOUCH SENSOR
-//    1 tap            -> shows the time (DS3231) for 5 s
-//    2 taps           -> next reaction (love, wink, cool, ...). Stays until you
-//                        double-tap again; after 30 s without a touch -> default eyes
-//    hold (>0.4 s)    -> cute happy face
-//    3 taps           -> upload mode: own Wi-Fi + web page
+//  TOUCH SENSOR (Version 2 Controls)
+//    1 tap (single)   -> cycles through OLED eye animations/reactions
+//    2 taps (double)  -> shows the time (DS3231) for 5 s, then returns to default eyes
+//    3 taps (triple)  -> upload mode: own Wi-Fi + web page (or 3 taps to exit media)
+//    long press (>0.4s) -> shows lastly uploaded video, photo, letters, or drawing
 //
-//  WEB PAGE (http://192.168.4.1 after joining the keychain Wi-Fi)
-//    upload video/image, type text for the OLED, set the clock, change the Wi-Fi password
-//    Video -> plays, then back to eyes.   Image / text -> stay until 3 taps.
-//    The Wi-Fi stays on for 5 minutes after you leave upload mode, then switches off.
-//
-//  SERIAL MONITOR (115200, line ending = Newline)
-//    TIME | SET YYYY-MM-DD HH:MM:SS | WIFI | PASS <new password> | RESETPASS | HELP
-//
-//  FORGOT THE WI-FI PASSWORD?  Hold the touch sensor while powering on for 3 s,
-//  or type WIFI in the Serial Monitor.
+//  NEW IN VERSION 2
+//    - Reference Heart-Eyes + Smile reaction set as starting default face
+//    - Persistent LittleFS/NVS storage of last uploaded photo, video, text, or draw
+//    - DS3231 EOSC VBAT oscillator fix + NVS flash time backup (prevents RTC reset)
 //
 //  Libraries (Library Manager): U8g2, WebSockets (Markus Sattler)
 //  Board: "ESP32C3 Dev Module", USB CDC On Boot = Enabled
-//  Files (all in this folder): config.h  RobotEyes.h  TouchInput.h  RtcClock.h
-//                              TextLayout.h  webpage.h  StreamServer.h
 // =====================================================================
 #include <Wire.h>
 #include <U8g2lib.h>
@@ -33,7 +24,8 @@
 #include "TouchInput.h"
 #include "RtcClock.h"
 #include "TextLayout.h"
-#include "webpage.h"          // the web page; StreamServer.h sends it to the phone
+#include "MediaStorage.h"
+#include "webpage.h"
 #include "StreamServer.h"
 
 #if defined(OLED_SH1106)
@@ -45,12 +37,11 @@ U8G2_SSD1306_128X64_NONAME_F_HW_I2C u8g2(U8G2_R0, U8X8_PIN_NONE);
 RobotEyes    eyes;
 TouchInput   touch;
 RtcClock     rtc;
+MediaStorage storage;
 StreamServer net;
 
-enum class Mode : uint8_t { EYES, TIME, WAIT_UPLOAD, VIDEO, IMAGE, TEXT };
+enum class Mode : uint8_t { EYES, TIME, WAIT_UPLOAD, VIDEO, IMAGE, TEXT, SAVED_VIDEO };
 static Mode     mode = Mode::EYES;
-static bool     happyActive = false;
-static uint32_t happyUntil = 0;
 static uint32_t timeUntil = 0, lastTimeDraw = 0;
 static uint32_t waitStart = 0;
 static bool     wifiOffPending = false;
@@ -58,13 +49,18 @@ static uint32_t wifiOffAt = 0;
 static bool     restartPending = false;
 static uint32_t restartAt = 0;
 
-// double-tap reactions (order = what you see on each double-tap)
+// Saved video & draw-pad persistence state
+static uint32_t lastSavedVidFrameMs = 0;
+static bool     drawDirty = false;
+static uint32_t drawLastMs = 0;
+
+// Single-tap animations/reactions cycle
 static const RobotEyes::Emotion REACTIONS[] = {
-  RobotEyes::HAPPY,        RobotEyes::LOVE,       RobotEyes::EXCITED,  RobotEyes::WINK,
-  RobotEyes::COOL,         RobotEyes::SURPRISED,  RobotEyes::CONFUSED, RobotEyes::SUSPICIOUS,
-  RobotEyes::WORRIED,      RobotEyes::SAD,        RobotEyes::CRYING,   RobotEyes::ANGRY,
-  RobotEyes::SLEEPY,       RobotEyes::ANIME_WINK, RobotEyes::ANIME_JOY, RobotEyes::CURIOUS,
-  RobotEyes::MUSIC_DJ};
+  RobotEyes::HEART_SMILE,  RobotEyes::HAPPY,      RobotEyes::LOVE,       RobotEyes::EXCITED,
+  RobotEyes::WINK,         RobotEyes::COOL,       RobotEyes::SURPRISED,  RobotEyes::CONFUSED,
+  RobotEyes::SUSPICIOUS,   RobotEyes::WORRIED,    RobotEyes::SAD,        RobotEyes::CRYING,
+  RobotEyes::ANGRY,        RobotEyes::SLEEPY,     RobotEyes::ANIME_WINK, RobotEyes::ANIME_JOY,
+  RobotEyes::CURIOUS,      RobotEyes::MUSIC_DJ};
 static const uint8_t REACTION_COUNT = sizeof(REACTIONS) / sizeof(REACTIONS[0]);
 static bool     reactActive = false;
 static uint8_t  reactIndex = 0;
@@ -128,7 +124,6 @@ static void drawTimeScreen() {
   snprintf(mm, sizeof(mm), "%02d", dt.minute);
   snprintf(ss, sizeof(ss), "%02d", dt.second);
 
-  // big HH:MM with a blinking colon, small seconds on the right
   u8g2.setFont(u8g2_font_logisoso32_tf);
   int w2 = u8g2.getStrWidth("00");
   int wc = u8g2.getStrWidth(":");
@@ -157,8 +152,6 @@ static void drawTimeScreen() {
 }
 
 // ---------------- typed text (word wrap) ----------------
-// layoutText() / TextLayout live in TextLayout.h (a type defined inside the .ino
-// would be missed by Arduino's automatic function prototypes).
 static void drawTextScreen() {
   static const uint8_t COLS[4]  = {0, 21, 18, 12};
   static const uint8_t ROWS[4]  = {0, 6, 4, 3};
@@ -173,7 +166,7 @@ static void drawTextScreen() {
   TextLayout L;
   layoutText(textBuf, COLS[sz], ROWS[sz], L);
   int n = L.count < ROWS[sz] ? L.count : ROWS[sz];
-  int asc = u8g2.getAscent(), desc = u8g2.getDescent();   // desc is negative
+  int asc = u8g2.getAscent(), desc = u8g2.getDescent();
   int blockH = (n - 1) * PITCH[sz] + (asc - desc);
   int top = (SCREEN_H - blockH) / 2;
   if (top < 0) top = 0;
@@ -186,18 +179,18 @@ static void drawTextScreen() {
 
 // ---------------- mode changes ----------------
 static void showTime(uint32_t now) {
-  if (!rtc.present()) rtc.begin();          // maybe it was plugged in later
-  happyActive = false;
+  if (!rtc.present()) rtc.begin();
+  reactActive = false;
   mode = Mode::TIME;
   timeUntil = now + TIME_SHOW_MS;
   lastTimeDraw = now - 1000;                // force an immediate redraw
+  Serial.println("Mode: Time (5s)");
 }
 
 static void nextReaction(uint32_t now) {
-  reactIndex = reactActive ? (uint8_t)((reactIndex + 1) % REACTION_COUNT) : 0;
+  reactIndex = reactActive ? (uint8_t)((reactIndex + 1) % REACTION_COUNT) : 1; // 0 is default HEART_SMILE
   reactActive = true;
   reactUntil = now + REACT_TIMEOUT_MS;
-  happyActive = false;                      // a reaction replaces the hold-happy face
   if (mode == Mode::TIME) mode = Mode::EYES;
   eyes.setReaction(REACTIONS[reactIndex], now);
   Serial.printf("Reaction %u/%u: %s\n", reactIndex + 1, REACTION_COUNT, RobotEyes::name(REACTIONS[reactIndex]));
@@ -205,10 +198,9 @@ static void nextReaction(uint32_t now) {
 
 static void enterWaitUpload(uint32_t now) {
   Serial.println("Mode 3: waiting for upload");
-  net.start();                     // does nothing if Wi-Fi is already on
-  wifiOffPending = false;          // cancel the 5-minute shutdown
+  net.start();
+  wifiOffPending = false;
   waitStart = now;
-  happyActive = false;
   reactActive = false;
   touch.clearEvents();
   mode = Mode::WAIT_UPLOAD;
@@ -216,9 +208,10 @@ static void enterWaitUpload(uint32_t now) {
 }
 
 static void exitToEyes(uint32_t now, bool keepWifi, bool notifyPage) {
-  Serial.println("Back to eyes");
+  Serial.println("Back to default eyes");
+  storage.endVideoRecording();
+  storage.closeVideoPlayback();
   mode = Mode::EYES;
-  happyActive = false;
   reactActive = false;
   touch.clearEvents();
   eyes.begin(now);
@@ -227,6 +220,47 @@ static void exitToEyes(uint32_t now, bool keepWifi, bool notifyPage) {
     if (keepWifi) { wifiOffPending = true; wifiOffAt = now + WIFI_OFF_DELAY_MS; }
     else          { wifiOffPending = false; net.stop(); }
   }
+}
+
+// Long Press -> Show lastly uploaded video, photo, letters, or drawing
+static void showLastUploaded(uint32_t now) {
+  SavedMediaType t = storage.savedType();
+  reactActive = false;
+  touch.clearEvents();
+
+  if (t == SavedMediaType::IMAGE) {
+    if (storage.loadImage(u8g2.getBufferPtr())) {
+      u8g2.sendBuffer();
+      mode = Mode::IMAGE;
+      Serial.println("Long press -> Showing last saved Photo/Draw");
+      return;
+    }
+  } else if (t == SavedMediaType::TEXT) {
+    if (storage.loadText(textSize, textBuf, sizeof(textBuf))) {
+      mode = Mode::TEXT;
+      drawTextScreen();
+      Serial.println("Long press -> Showing last saved Text");
+      return;
+    }
+  } else if (t == SavedMediaType::VIDEO) {
+    if (storage.openVideoForPlayback()) {
+      mode = Mode::SAVED_VIDEO;
+      lastSavedVidFrameMs = now - SAVED_VIDEO_FRAME_MS;
+      Serial.println("Long press -> Playing last saved Video");
+      return;
+    }
+  }
+
+  // Nothing saved yet
+  u8g2.clearBuffer();
+  u8g2.setDrawColor(1);
+  u8g2.setFont(u8g2_font_6x10_tf);
+  drawCentered("No saved upload", 28);
+  drawCentered("Triple-tap to upload", 44);
+  u8g2.sendBuffer();
+  delay(1500);
+  eyes.begin(millis());
+  mode = Mode::EYES;
 }
 
 // ---------------- clock helpers (web page + serial) ----------------
@@ -239,7 +273,7 @@ static void printTimeSerial() {
   Serial.printf("RTC time: %s%s\n", buf, rtc.lostPower() ? "  (NOT SET - use: SET YYYY-MM-DD HH:MM:SS)" : "");
 }
 
-static bool setTimeFromText(const char* text, const char* source) {   // true if accepted
+static bool setTimeFromText(const char* text, const char* source) {
   DateTime dt;
   if (!rtc.present()) rtc.begin();
   if (!rtc.present()) { Serial.println("Cannot set time: RTC not found."); return false; }
@@ -264,9 +298,9 @@ static void sendTimeTo(uint8_t num) {
 }
 
 // ---------------- Wi-Fi password helpers ----------------
-static void applyNewPassword() {          // Wi-Fi restarts so the new password takes effect
+static void applyNewPassword() {
   restartPending = true;
-  restartAt = millis() + 1500;            // give the page time to receive the "OK" first
+  restartAt = millis() + 1500;
 }
 
 // ---------------- serial commands ----------------
@@ -306,8 +340,13 @@ static void pollSerial() {
 // ---------------- callbacks from the Wi-Fi page ----------------
 static void onFrame(const uint8_t* data) {
   if (mode != Mode::VIDEO && mode != Mode::IMAGE) return;
-  memcpy(u8g2.getBufferPtr(), data, FRAME_BYTES);   // same page layout the page produces
+  memcpy(u8g2.getBufferPtr(), data, FRAME_BYTES);
   u8g2.sendBuffer();
+  if (mode == Mode::IMAGE) {
+    storage.saveImage(data);
+  } else if (mode == Mode::VIDEO) {
+    storage.appendVideoFrame(data);
+  }
 }
 
 static void showTypedText(const char* sizeAndText) {   // "<1|2|3><text>"
@@ -319,13 +358,15 @@ static void showTypedText(const char* sizeAndText) {   // "<1|2|3><text>"
   }
   textBuf[n] = 0;
   wifiOffPending = false;
-  happyActive = false;
   reactActive = false;
   mode = Mode::TEXT;
   drawTextScreen();
+  if (textBuf[0] != '\0') {
+    storage.saveText(textSize, textBuf);
+  }
 }
 
-// ---------------- live draw pad handlers (OLED_DrawPad protocol) ----------------
+// ---------------- live draw pad handlers ----------------
 static void drawPadDot(int x, int y, int size) {
   int r = size / 2;
   if (r <= 0) u8g2.drawPixel(x, y);
@@ -362,6 +403,8 @@ static void handleDrawCommand(char* cmd) {
     u8g2.sendBuffer();
     mode = Mode::IMAGE;
     wifiOffPending = false;
+    drawDirty = true;
+    drawLastMs = millis();
   } else if (cmd[0] == 'P' && cmd[1] == ',') {
     char* a = strtok(cmd + 2, ",");
     char* b = strtok(NULL, ",");
@@ -371,6 +414,8 @@ static void handleDrawCommand(char* cmd) {
       u8g2.sendBuffer();
       mode = Mode::IMAGE;
       wifiOffPending = false;
+      drawDirty = true;
+      drawLastMs = millis();
     }
   } else if (cmd[0] == 'L' && cmd[1] == ',') {
     char* a = strtok(cmd + 2, ",");
@@ -383,6 +428,8 @@ static void handleDrawCommand(char* cmd) {
       u8g2.sendBuffer();
       mode = Mode::IMAGE;
       wifiOffPending = false;
+      drawDirty = true;
+      drawLastMs = millis();
     }
   }
 }
@@ -401,23 +448,32 @@ static void handleDrawBatch(const char* payload) {
 
 static void onText(uint8_t num, const char* t) {
   switch (t[0]) {
-    case 'V': if (t[1] == 0) { wifiOffPending = false; mode = Mode::VIDEO; } break;
-    case 'I': if (t[1] == 0) { wifiOffPending = false; mode = Mode::IMAGE; } break;
-    case 'E': if (t[1] == 0 && mode == Mode::VIDEO) exitToEyes(millis(), true, false); break;
-    case 'G': sendTimeTo(num); break;                                   // page asks for the time
-    case 'D':                                                           // Live Draw Pad command(s) (D:CLR or D:L,...)
-      handleDrawBatch(t + 1);
+    case 'V':
+      if (t[1] == 0) {
+        wifiOffPending = false;
+        mode = Mode::VIDEO;
+        storage.beginVideoRecording();
+      }
       break;
-    case 'C':                                                           // CLR direct command from DrawPad
-      if (strncmp(t, "CLR", 3) == 0) handleDrawCommand((char*)t);
+    case 'I':
+      if (t[1] == 0) {
+        storage.endVideoRecording();
+        wifiOffPending = false;
+        mode = Mode::IMAGE;
+      }
       break;
-    case 'L':                                                           // L,x0,y0,x1,y1,s line command
-      if (t[1] == ',') handleDrawBatch(t);
+    case 'E':
+      if (t[1] == 0 && mode == Mode::VIDEO) {
+        storage.endVideoRecording();
+        exitToEyes(millis(), true, false);
+      }
       break;
-    case 'P':                                                           // P,x,y,s point command
-      if (t[1] == ',') handleDrawBatch(t);
-      break;
-    case 'H':                                                           // toggle 12-hour (H:12) vs 24-hour (H:24) format
+    case 'G': sendTimeTo(num); break;
+    case 'D': handleDrawBatch(t + 1); break;
+    case 'C': if (strncmp(t, "CLR", 3) == 0) handleDrawCommand((char*)t); break;
+    case 'L': if (t[1] == ',') handleDrawBatch(t); break;
+    case 'P': if (t[1] == ',') handleDrawBatch(t); break;
+    case 'H':
       if (t[1] == ':' && t[2] == '1' && t[3] == '2') {
         net.setTime24H(false);
         net.broadcast("H:12");
@@ -428,21 +484,20 @@ static void onText(uint8_t num, const char* t) {
         Serial.println("OLED clock format: 24-Hour");
       }
       break;
-    case 'T':                                                           // page sets the time
+    case 'T':
       if (setTimeFromText(t + 1, "web page")) sendTimeTo(num);
       else net.sendText(num, rtc.present() ? "T:FAIL" : "T:NORTC");
       break;
-    case 'M':                                                           // page sends text for the OLED
-      if (t[1] == 0 || t[2] == 0) { if (mode == Mode::TEXT) exitToEyes(millis(), true, false); }   // empty -> eyes
+    case 'M':
+      if (t[1] == 0 || t[2] == 0) { if (mode == Mode::TEXT) exitToEyes(millis(), true, false); }
       else showTypedText(t + 1);
       break;
-    case 'W': {                                                         // page/app changes the Wi-Fi password (requires old + new password)
+    case 'W': {
       const char* payload = t + 1;
       if (*payload == ':') payload++;
       const char* sep = strchr(payload, '|');
       if (!sep) {
         net.sendText(num, "W:WRONG_OLD");
-        Serial.println("Wi-Fi password change rejected: old password required (format: <old>|<new>).");
         break;
       }
       char oldPass[PASS_MAX_LEN + 1] = {0};
@@ -457,17 +512,13 @@ static void onText(uint8_t num, const char* t) {
       StreamServer::PassResult res = net.changePasswordWithVerification(oldPass, newPass);
       if (res == StreamServer::PassResult::OK) {
         net.sendText(num, "W:OK");
-        Serial.println("Wi-Fi password verified & updated from client.");
         applyNewPassword();
       } else if (res == StreamServer::PassResult::WRONG_OLD) {
         net.sendText(num, "W:WRONG_OLD");
-        Serial.println("Wi-Fi password change failed: incorrect old password.");
       } else if (res == StreamServer::PassResult::INVALID_NEW) {
         net.sendText(num, "W:BAD_NEW");
-        Serial.println("Wi-Fi password change failed: invalid new password (8-63 chars).");
       } else {
         net.sendText(num, "W:FLASH_ERROR");
-        Serial.println("Wi-Fi password change failed: flash memory write error.");
       }
       break;
     }
@@ -476,7 +527,10 @@ static void onText(uint8_t num, const char* t) {
 }
 
 static void onStreamerGone() {
-  if (mode == Mode::VIDEO) exitToEyes(millis(), true, false);   // phone left mid-video
+  if (mode == Mode::VIDEO) {
+    storage.endVideoRecording();
+    exitToEyes(millis(), true, false);
+  }
 }
 
 // ---------------- boot-time password rescue ----------------
@@ -514,20 +568,21 @@ void setup() {
   Serial.begin(115200);
   randomSeed((uint32_t)(ESP.getEfuseMac() ^ micros()));
 
-  Wire.begin(PIN_SDA, PIN_SCL);     // C3 pins; must be before u8g2.begin()
+  Wire.begin(PIN_SDA, PIN_SCL);
   u8g2.setBusClock(400000);
   u8g2.begin();
-  u8g2.clearDisplay();              // wipe any random power-on pixels
+  u8g2.clearDisplay();
 
   touch.begin();
   rtc.begin();
+  storage.begin();
   net.init(onFrame, onText, onStreamerGone);
   checkPasswordReset();
   touch.clearEvents();
   eyes.begin(millis());
 
-  Serial.println("Robo Keychain ready");
-  Serial.println("  tap = time | 2 taps = reactions | hold = happy | 3 taps = upload mode");
+  Serial.println("Robo Keychain Version 2 ready");
+  Serial.println("  1 tap = animations | 2 taps = time (5s) | 3 taps = upload | hold = last upload");
   Serial.println("  Serial: TIME | SET ... | WIFI | PASS <new> | RESETPASS | HELP");
   printTimeSerial();
 }
@@ -537,6 +592,13 @@ void loop() {
   touch.update(now);
   net.loop();
   pollSerial();
+  rtc.backupPeriodic(now);
+
+  // Save Draw Pad artwork to flash 0.8s after last stroke
+  if (drawDirty && (now - drawLastMs >= DRAW_SAVE_DEBOUNCE_MS)) {
+    drawDirty = false;
+    storage.saveImage(u8g2.getBufferPtr());
+  }
 
   // new Wi-Fi password -> restart the access point
   if (restartPending && reached(now, restartAt)) {
@@ -555,22 +617,14 @@ void loop() {
     case Mode::EYES:
     case Mode::TIME:
       if (triple) { enterWaitUpload(now); break; }
+      if (hold)   { showLastUploaded(now); break; }
 
-      // touch and hold -> cute face
-      if (hold || touch.holding()) {
-        happyActive = true;
-        happyUntil = now + HAPPY_HOLD_MS;
-        if (mode == Mode::TIME) { mode = Mode::EYES; if (!reactActive) eyes.begin(now); }
-      } else if (happyActive && reached(now, happyUntil)) {
-        happyActive = false;
-      }
+      if (dbl) showTime(now);                    // double tap -> time for 5 s, then default state
+      else if (tap) nextReaction(now);           // single tap -> next animation
 
-      if (tap) showTime(now);                    // single tap -> time
-      if (dbl) nextReaction(now);                // two taps  -> next reaction
-
-      // reaction mode: any touch keeps it alive, 30 s without a touch -> default eyes
+      // reaction mode: any tap keeps it alive, 30 s without a touch -> default eyes
       if (reactActive) {
-        if (tap || hold || dbl || touch.holding()) reactUntil = now + REACT_TIMEOUT_MS;
+        if (tap) reactUntil = now + REACT_TIMEOUT_MS;
         else if (reached(now, reactUntil)) {
           reactActive = false;
           eyes.clearReaction(now);
@@ -579,12 +633,12 @@ void loop() {
       }
 
       if (mode == Mode::EYES) {
-        eyes.setHappy(happyActive, now);
         eyes.run(now, u8g2);
       } else {                                   // Mode::TIME
         if (reached(now, timeUntil)) {
           mode = Mode::EYES;
-          if (!reactActive) eyes.begin(now);     // else keep the current reaction
+          reactActive = false;
+          eyes.begin(now);                       // return to default state (HEART_SMILE)
         } else if (now - lastTimeDraw >= 250) {
           lastTimeDraw = now;
           drawTimeScreen();
@@ -599,13 +653,29 @@ void loop() {
       break;
 
     case Mode::WAIT_UPLOAD:
-      if (triple) exitToEyes(now, true, true);                                            // cancelled
-      else if (now - waitStart >= WAIT_UPLOAD_TIMEOUT_MS) exitToEyes(now, false, false);  // nobody came
+      if (triple) exitToEyes(now, true, true);
+      else if (now - waitStart >= WAIT_UPLOAD_TIMEOUT_MS) exitToEyes(now, false, false);
       break;
 
-    case Mode::VIDEO:   // plays until the page says it ended (or 3 taps to stop)
-    case Mode::IMAGE:   // stays until 3 taps
-    case Mode::TEXT:    // typed text stays until 3 taps (or the page text box is cleared)
+    case Mode::SAVED_VIDEO:
+      if (triple) {
+        exitToEyes(now, true, true);
+        break;
+      }
+      if (now - lastSavedVidFrameMs >= SAVED_VIDEO_FRAME_MS) {
+        lastSavedVidFrameMs = now;
+        if (storage.readNextVideoFrame(u8g2.getBufferPtr())) {
+          u8g2.sendBuffer();
+        } else {
+          storage.closeVideoPlayback();
+          exitToEyes(now, true, false);
+        }
+      }
+      break;
+
+    case Mode::VIDEO:
+    case Mode::IMAGE:
+    case Mode::TEXT:
       if (triple) exitToEyes(now, true, true);
       break;
   }

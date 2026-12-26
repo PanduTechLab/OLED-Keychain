@@ -1,18 +1,6 @@
 #pragma once
 // =====================================================================
 //  StreamServer.h  -  own Wi-Fi access point + web page + WebSocket
-//
-//  WHY PHONES USED TO DROP THE WI-FI EVERY FEW SECONDS
-//  A phone checks every new Wi-Fi for internet (Android: generate_204,
-//  iPhone: hotspot-detect.html, Windows: connecttest.txt). The keychain has
-//  no internet, so the phone decided "bad Wi-Fi" and switched back to mobile
-//  data / disconnected. Laptops don't do that. Fix used here:
-//    1. DNS catch-all: every web name resolves to the keychain (192.168.4.1)
-//    2. the keychain answers those check requests with the "internet OK"
-//       reply, so the phone keeps the Wi-Fi and uses it for the browser.
-//
-//  Libraries: "WebSockets" by Markus Sattler (Links2004) v2.4+. DNSServer and
-//  Preferences come with the ESP32 core.
 // =====================================================================
 #include <Arduino.h>
 #include <WiFi.h>
@@ -76,7 +64,7 @@ class StreamServer {
     WiFi.softAPConfig(apIP, apIP, netMsk);
     WiFi.softAP(AP_SSID, pass_, AP_CHANNEL, 0, AP_MAX_CONN);
     WiFi.setSleep(false);                                   // no radio power-saving: steadier link
-    WiFi.setTxPower(WIFI_LOW_TX_POWER ? WIFI_POWER_8_5dBm : WIFI_POWER_17dBm); // 17dBm prevents brownouts on ESP32-C3 SuperMini LDO
+    WiFi.setTxPower(WIFI_LOW_TX_POWER ? WIFI_POWER_8_5dBm : WIFI_POWER_17dBm);
     dns.setErrorReplyCode(DNSReplyCode::NoError);
     dns.start(53, "*", WiFi.softAPIP());                    // every name -> the keychain
     web.begin();
@@ -198,7 +186,6 @@ class StreamServer {
     web.send(200, "text/html", "<HTML><HEAD><TITLE>Success</TITLE></HEAD><BODY>Success</BODY></HTML>");
   }
 
-  // prints who joins / leaves, so a drop can be diagnosed in the Serial Monitor
   static void wifiEventLog(arduino_event_id_t event, arduino_event_info_t info) {
     if (event == ARDUINO_EVENT_WIFI_AP_STACONNECTED) {
       const uint8_t* m = info.wifi_ap_staconnected.mac;

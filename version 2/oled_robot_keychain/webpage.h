@@ -12,50 +12,57 @@
 #include <Arduino.h>
 
 const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Robo Keychain - Control Hub</title>
 <style>
   :root {
-    --bg-main: #0c1017;
-    --bg-card: #151b23;
-    --bg-card-hover: #1c232d;
-    --border-color: #2b3340;
-    --primary: #00f2fe;
-    --primary-glow: rgba(0, 242, 254, 0.3);
-    --secondary: #4facfe;
-    --text-main: #f0f6fc;
-    --text-muted: #8b949e;
-    --success: #3fb950;
-    --danger: #f85149;
-    --warning: #d29922;
-    --input-bg: #0d1117;
-    --btn-alt-bg: #21262d;
-    --clock-bg: #090d13;
+    --bg-main: #0B1528;
+    --bg-card: #132038;
+    --bg-card-hover: #1A2B4A;
+    --border-color: #243B61;
+    --primary: #3B82F6;
+    --primary-glow: rgba(59, 130, 246, 0.35);
+    --secondary: #38BDF8;
+    --text-main: #F8FAFC;
+    --text-muted: #94A3B8;
+    --success: #38BDF8;
+    --danger: #60A5FA;
+    --warning: #38BDF8;
+    --input-bg: #0E1A2E;
+    --btn-alt-bg: #1A2B4A;
+    --clock-bg: #0E1A2E;
+    --btn-text: #FFFFFF;
+    --danger-bg: #1E3A8A;
+    --danger-text: #FFFFFF;
   }
   [data-theme="light"] {
-    --bg-main: #f6f8fa;
-    --bg-card: #ffffff;
-    --bg-card-hover: #f3f4f6;
-    --border-color: #d0d7de;
-    --primary: #0969da;
-    --primary-glow: rgba(9, 105, 218, 0.2);
-    --secondary: #218bff;
-    --text-main: #1f2328;
-    --text-muted: #656d76;
-    --success: #1a7f37;
-    --danger: #cf222e;
-    --warning: #9a6700;
-    --input-bg: #f6f8fa;
-    --btn-alt-bg: #eaeef2;
-    --clock-bg: #f6f8fa;
+    --bg-main: linear-gradient(135deg, #FFFFFF 0%, #EDF4FF 55%, #D8E8FF 100%);
+    --bg-card: #FFFFFF;
+    --bg-card-hover: #F2F7FF;
+    --border-color: #DCE8FA;
+    --primary: #0066FF;
+    --primary-glow: rgba(0, 102, 255, 0.22);
+    --secondary: #38BDF8;
+    --text-main: #0B1528;
+    --text-muted: #5B6B84;
+    --success: #0066FF;
+    --danger: #0B1528;
+    --warning: #38BDF8;
+    --input-bg: #F5F9FF;
+    --btn-alt-bg: #EAF2FF;
+    --clock-bg: #F5F9FF;
+    --btn-text: #FFFFFF;
+    --danger-bg: #0B1528;
+    --danger-text: #FFFFFF;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background: var(--bg-main);
+    min-height: 100vh;
     color: var(--text-main);
     padding: 16px 12px 40px;
     line-height: 1.45;
@@ -74,7 +81,7 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    box-shadow: 0 4px 20px rgba(0, 102, 255, 0.08);
   }
   .brand { display: flex; align-items: center; gap: 12px; }
   .brand-logo {
@@ -137,7 +144,7 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     border: 1px solid var(--border-color);
     border-radius: 14px;
     padding: 16px;
-    box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+    box-shadow: 0 4px 18px rgba(0, 102, 255, 0.06);
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -168,38 +175,38 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
 
   /* OLED Bezel & Simulator */
   .oled-hardware-frame {
-    background: radial-gradient(circle, #202734 0%, #0e1218 100%);
-    border: 2px solid #363e4f;
+    background: radial-gradient(circle, #1A2B4A 0%, #0B1528 100%);
+    border: 2px solid #2D4A77;
     border-radius: 16px;
     padding: 14px;
     position: relative;
-    box-shadow: inset 0 2px 4px rgba(255,255,255,0.1), 0 8px 24px rgba(0,0,0,0.4);
+    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.12), 0 8px 24px rgba(11, 21, 40, 0.28);
   }
   .oled-rivet {
     position: absolute;
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #4f5869;
-    box-shadow: inset 0 1px 1px #000;
+    background: #5B6B84;
+    box-shadow: inset 0 1px 1px #0B1528;
   }
   .rivet-tl { top: 8px; left: 8px; }
   .rivet-tr { top: 8px; right: 8px; }
   .rivet-bl { bottom: 8px; left: 8px; }
   .rivet-br { bottom: 8px; right: 8px; }
   .oled-glass {
-    background: #000;
-    border: 1px solid #1a222e;
+    background: #070E1A;
+    border: 1px solid #243B61;
     border-radius: 8px;
     overflow: hidden;
     position: relative;
-    box-shadow: 0 0 16px rgba(0, 242, 254, 0.15);
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
   }
   .oled-glass::before {
     content: '';
     position: absolute;
     top: 0; left: 0; right: 0; height: 45%;
-    background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 100%);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, transparent 100%);
     pointer-events: none;
     z-index: 2;
   }
@@ -208,13 +215,13 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     aspect-ratio: 2 / 1;
     display: block;
     image-rendering: pixelated;
-    background: #000;
+    background: #070E1A;
   }
   .oled-spec-bar {
     display: flex;
     justify-content: space-between;
     font-size: 11px;
-    color: #8b949e;
+    color: #94A3B8;
     margin-top: 8px;
     padding: 0 4px;
     font-family: monospace;
@@ -226,7 +233,7 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     justify-content: center;
     gap: 7px;
     background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%);
-    color: #0c1017;
+    color: var(--btn-text);
     font-weight: 600;
     border: 0;
     border-radius: 10px;
@@ -242,7 +249,7 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
     border: 1px solid var(--border-color);
   }
   .btn-alt:hover { border-color: var(--primary); }
-  .btn-danger { background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%); color: #fff; }
+  .btn-danger { background: var(--danger-bg); color: var(--danger-text); }
   .btn-block { width: 100%; }
   .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
   .btn-group .btn { flex: 1; min-width: 90px; }
@@ -258,7 +265,7 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
   }
   .upload-box:hover {
     border-color: var(--primary);
-    background: rgba(0, 242, 254, 0.04);
+    background: rgba(0, 102, 255, 0.06);
   }
   .upload-icon { font-size: 26px; margin-bottom: 6px; }
   input[type=file] { display: none; }
@@ -302,11 +309,11 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
   .toggle-item input[type=checkbox] { accent-color: var(--primary); width: 16px; height: 16px; }
 
   pre.oled-text-preview {
-    background: #000;
-    border: 1px solid #1f2733;
+    background: #070E1A;
+    border: 1px solid #243B61;
     border-radius: 8px;
     padding: 10px;
-    color: var(--primary);
+    color: #38BDF8;
     font-family: monospace;
     font-size: 13px;
     min-height: 52px;
@@ -314,9 +321,9 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
   }
 
   .banner { padding: 8px 12px; border-radius: 8px; font-size: 13px; display: flex; align-items: center; gap: 8px; }
-  .banner-info { background: #13233a; border: 1px solid #1f4273; color: #79c0ff; }
-  .banner-success { background: #11281a; border: 1px solid #1b4b2c; color: #56d364; }
-  .banner-danger { background: #2f1519; border: 1px solid #5a1e24; color: #ff7b72; }
+  .banner-info { background: rgba(0, 102, 255, 0.10); border: 1px solid rgba(0, 102, 255, 0.35); color: var(--text-main); }
+  .banner-success { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.40); color: var(--text-main); }
+  .banner-danger { background: rgba(11, 21, 40, 0.10); border: 1px solid rgba(91, 107, 132, 0.45); color: var(--text-main); }
   .hidden { display: none !important; }
 
   .digital-clock-readout {
@@ -347,7 +354,7 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
   }
   .clock-mode-btn.active {
     background: var(--primary);
-    color: #0c1017;
+    color: var(--btn-text);
     border-color: var(--primary);
   }
 
@@ -585,7 +592,7 @@ const char PAGE[] PROGMEM = R"=====(<!DOCTYPE html>
         <div class="oled-rivet rivet-bl"></div>
         <div class="oled-rivet rivet-br"></div>
         <div class="oled-glass" style="cursor:crosshair;">
-          <canvas id="drawPad" width="128" height="64" style="touch-action:none;display:block;width:100%;height:auto;aspect-ratio:2/1;background:#000;border-radius:4px;"></canvas>
+          <canvas id="drawPad" width="128" height="64" style="touch-action:none;display:block;width:100%;height:auto;aspect-ratio:2/1;background:#070E1A;border-radius:4px;"></canvas>
         </div>
         <div class="oled-spec-bar">
           <span>LIVE MIRROR</span>
@@ -691,19 +698,19 @@ btnThemeToggle.onclick = () => {
   const current = document.documentElement.getAttribute('data-theme') || 'dark';
   setTheme(current === 'dark' ? 'light' : 'dark');
 };
-const savedTheme = localStorage.getItem('robo_theme') || 'dark';
+const savedTheme = localStorage.getItem('robo_theme') || 'light';
 setTheme(savedTheme);
 
 /* ---------- Draw Default Robot Logo on Simulated OLED ---------- */
 function drawDefaultLogoOnCanvas() {
-  ctx.fillStyle = '#000';
+  ctx.fillStyle = '#070E1A';
   ctx.fillRect(0, 0, W, H);
   const logo = $('headerLogo');
   if (logo.complete && logo.naturalWidth > 0) {
     const scale = Math.min((W - 32) / logo.naturalWidth, (H - 16) / logo.naturalHeight);
     const dw = logo.naturalWidth * scale, dh = logo.naturalHeight * scale;
     ctx.drawImage(logo, (W - dw) / 2, (H - dh) / 2 - 4, dw, dh);
-    ctx.fillStyle = '#00f2fe';
+    ctx.fillStyle = '#38BDF8';
     ctx.font = '8px monospace';
     ctx.textAlign = 'center';
     ctx.fillText('KeyChain Ready', W / 2, H - 4);
@@ -1368,7 +1375,7 @@ $('btnChangePassword').onclick = () => {
   const pad = $('drawPad');
   if (!pad) return;
   const pctx = pad.getContext('2d');
-  pctx.fillStyle = '#000';
+  pctx.fillStyle = '#070E1A';
   pctx.fillRect(0, 0, 128, 64);
 
   const rngSize = $('rngDrawPenSize');
@@ -1414,14 +1421,14 @@ $('btnChangePassword').onclick = () => {
   }
 
   function padDot(x, y, s) {
-    pctx.fillStyle = '#00f2fe';
+    pctx.fillStyle = '#38BDF8';
     pctx.beginPath();
     pctx.arc(x, y, Math.max(0.5, s / 2), 0, Math.PI * 2);
     pctx.fill();
   }
 
   function padLine(x0, y0, x1, y1, s) {
-    pctx.strokeStyle = '#00f2fe';
+    pctx.strokeStyle = '#38BDF8';
     pctx.lineWidth = s;
     pctx.lineCap = 'round';
     pctx.lineJoin = 'round';
@@ -1465,7 +1472,7 @@ $('btnChangePassword').onclick = () => {
   pad.addEventListener('touchcancel', onUp);
 
   btnClr.onclick = () => {
-    pctx.fillStyle = '#000';
+    pctx.fillStyle = '#070E1A';
     pctx.fillRect(0, 0, 128, 64);
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send('CLR');
