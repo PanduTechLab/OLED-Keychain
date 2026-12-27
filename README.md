@@ -196,7 +196,17 @@ robo-keychain/
 │   ├── block_diagram.png / .svg
 │   ├── workflow.png / .svg
 │   └── Robo_Keychain_Project_Report.docx  Complete Technical Engineering Report
-├── firmware/
+├── version 1/
+│   └── oled_robot_keychain/           open this folder in the Arduino IDE
+│       ├── oled_robot_keychain.ino    main program and mode logic
+│       ├── config.h                   all settings
+│       ├── RobotEyes.h                14 robot-eye expressions
+│       ├── TouchInput.h               tap / double / hold / triple detection
+│       ├── RtcClock.h                 DS3231 driver
+│       ├── TextLayout.h               word-wrap for the typed text
+│       ├── StreamServer.h             Wi-Fi hotspot, DNS, web server, flow control, saved password
+│       └── webpage.h                  modernized responsive multi-card web dashboard
+├── version 2/
 │   └── oled_robot_keychain/           open this folder in the Arduino IDE
 │       ├── oled_robot_keychain.ino    main program and mode logic
 │       ├── config.h                   all settings
