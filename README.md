@@ -8,12 +8,6 @@
 
 ---
 
-## 🎬 Demo
-
-📺 **Watch the full build and demo on YouTube:** [YOUR_VIDEO_TITLE](https://www.youtube.com/watch?v=YOUR_VIDEO_ID)
-
-> Replace this link (and add a photo or GIF of the keychain here) after you upload your video.
-
 ## ✨ Features
 
 - **Robot eyes (default mode)** – 14 expressions (happy, sad, angry, love, wink, cool, sleepy, …) that blink, look around and change by themselves.
